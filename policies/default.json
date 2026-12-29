@@ -1,0 +1,44 @@
+{
+  "policy_id": "AI-DLP-PII-001",
+  "version": "2026.12.03-2",
+  "description": "Política padrão do piloto: sanitiza dados pessoais, bloqueia segredos.",
+  "unknown_entity_action": "REVIEW",
+  "sanitize_personal_data": true,
+  "block_on_scanner_error": true,
+  "verify_sanitized_output": true,
+  "limits": {
+    "max_text_chars": 50000
+  },
+  "severity_rules": {
+    "medium_personal_entity_count": 5
+  },
+  "content_type_overrides": {
+    "image": {
+      "SANITIZE": "BLOCK"
+    }
+  },
+  "allow_list": [],
+  "entities": {
+    "PRIVATE_KEY":       { "action": "BLOCK",    "category": "SECRET",   "severity": "HIGH",   "min_score": 0.5,  "label": "PRIVATE_KEY" },
+    "API_KEY":           { "action": "BLOCK",    "category": "SECRET",   "severity": "HIGH",   "min_score": 0.5,  "label": "API_KEY" },
+    "ACCESS_TOKEN":      { "action": "BLOCK",    "category": "SECRET",   "severity": "HIGH",   "min_score": 0.5,  "label": "ACCESS_TOKEN" },
+    "CONNECTION_STRING": { "action": "BLOCK",    "category": "SECRET",   "severity": "HIGH",   "min_score": 0.5,  "label": "CONNECTION_STRING" },
+    "SECRET":            { "action": "BLOCK",    "category": "SECRET",   "severity": "HIGH",   "min_score": 0.5,  "label": "SECRET" },
+    "PASSWORD_CANDIDATE":  { "action": "REVIEW", "category": "SECRET",   "severity": "MEDIUM", "min_score": 0.5,  "label": "PASSWORD" },
+    "HIGH_ENTROPY_STRING": { "action": "REVIEW", "category": "SECRET",   "severity": "MEDIUM", "min_score": 0.5,  "label": "KEY" },
+
+    "CUSTOM_SENSITIVE":  { "action": "BLOCK",    "category": "CORPORATE_CRITICAL", "severity": "MEDIUM", "min_score": 0.5, "label": "INTERNAL" },
+    "INTERNAL_PROJECT":  { "action": "SANITIZE", "category": "CORPORATE_CRITICAL", "severity": "LOW",    "min_score": 0.5, "label": "PROJECT" },
+
+    "CREDIT_CARD":       { "action": "BLOCK",    "category": "PERSONAL", "severity": "MEDIUM", "min_score": 0.5,  "label": "CARD" },
+    "BR_BANK_ACCOUNT":   { "action": "BLOCK",    "category": "PERSONAL", "severity": "MEDIUM", "min_score": 0.5,  "label": "BANK_ACCOUNT" },
+    "CPF":               { "action": "SANITIZE", "category": "PERSONAL", "severity": "LOW",    "min_score": 0.5,  "label": "CPF" },
+    "CNPJ":              { "action": "SANITIZE", "category": "PERSONAL", "severity": "LOW",    "min_score": 0.5,  "label": "CNPJ" },
+    "EMAIL_ADDRESS":     { "action": "SANITIZE", "category": "PERSONAL", "severity": "LOW",    "min_score": 0.5,  "label": "EMAIL" },
+    "BR_PHONE":          { "action": "SANITIZE", "category": "PERSONAL", "severity": "LOW",    "min_score": 0.5,  "label": "PHONE" },
+    "BR_CEP":            { "action": "SANITIZE", "category": "PERSONAL", "severity": "LOW",    "min_score": 0.6,  "label": "CEP" },
+    "BR_ADDRESS":        { "action": "SANITIZE", "category": "PERSONAL", "severity": "LOW",    "min_score": 0.5,  "label": "ADDRESS" },
+    "PERSON":            { "action": "SANITIZE", "category": "PERSONAL", "severity": "LOW",    "min_score": 0.8,  "label": "PERSON" },
+    "LOCATION":          { "action": "ALLOW",    "category": "PERSONAL", "severity": "LOW",    "min_score": 0.8,  "label": "LOCATION" }
+  }
+}

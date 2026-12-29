@@ -1,0 +1,21 @@
+{
+  "name": "ai-dlp-browser-extension",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Extensão AI-DLP. As dependências abaixo são só para testes (páginas simuladas e Playwright); a extensão não tem dependências em tempo de execução.",
+  "scripts": {
+    "build:mocks": "esbuild tests/mocks/src/editors.js --bundle --format=iife --outfile=tests/mocks/editors.bundle.js",
+    "test": "npm run build:mocks && node --test --test-concurrency=1 tests/extension.test.mjs tests/resilience.test.mjs tests/images.test.mjs tests/documents.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.63.0",
+    "prosemirror-commands": "1.7.2",
+    "prosemirror-keymap": "1.2.3",
+    "prosemirror-model": "1.25.13",
+    "prosemirror-schema-basic": "1.2.5",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-view": "1.44.0",
+    "quill": "2.0.3"
+  }
+}

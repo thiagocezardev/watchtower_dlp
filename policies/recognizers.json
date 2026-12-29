@@ -1,0 +1,27 @@
+{
+  "version": "2026.12.03-1",
+  "description": "Reconhecedores corporativos configuráveis. Somente dados: regex, listas e scores. Ajuste aos identificadores reais da empresa.",
+  "custom_recognizers": [
+    {
+      "name": "ClassificacaoConfidencial",
+      "entity": "CUSTOM_SENSITIVE",
+      "enabled": true,
+      "deny_list": [
+        "CONFIDENCIAL - USO INTERNO",
+        "CONFIDENCIAL – USO INTERNO",
+        "ESTRITAMENTE CONFIDENCIAL",
+        "DOCUMENTO RESTRITO"
+      ],
+      "deny_list_score": 0.9
+    },
+    {
+      "name": "CodigoProjetoInterno",
+      "entity": "INTERNAL_PROJECT",
+      "enabled": true,
+      "patterns": [
+        { "name": "prj_codigo", "regex": "(?-i:\\bPRJ-\\d{4,6}\\b)", "score": 0.85 }
+      ],
+      "context": ["projeto", "contrato"]
+    }
+  ]
+}

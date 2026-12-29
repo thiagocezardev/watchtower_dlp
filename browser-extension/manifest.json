@@ -1,0 +1,65 @@
+{
+  "manifest_version": 3,
+  "name": "AI-DLP - Proteção no uso de IA",
+  "version": "0.3.0",
+  "description": "Inspeciona mensagens antes do envio a ferramentas de IA (ChatGPT, Claude, Gemini) usando o agente local AI-DLP.",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2drtTT10ufVxZpp5wvrnzBX7xQRDYUAuwKcQKwYIJ5jsu0z/9aUe2XS8n+WNtbTkdM/n73+HzZ1cuZzuOW6gZihI8KA98r0QvzD4mm0aOoQ1hZmorrDq2jhsE1ueC1VrY4XyUE7b8TbnZoi67q9GYWuRBed38XsmWCPyMdZ4ZWRAr3WwYBNJZ5I+BeFEzyaOr++0/UybTfj0h7XON0nA68S9thE6wHC9qVaXxlVC4SDwn+WhBk7mRCgFUAxAkYhrnOdClV57/1q0QDvRoz4SFVxjFC/UcOG+poXxOZw9cBP6IaCOCqxWUEEdIKE3SyyaXMQdL/gIWER81xvtN/aOPQIDAQAB",
+  "permissions": [
+    "nativeMessaging",
+    "storage",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*",
+    "https://claude.ai/*",
+    "https://gemini.google.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "AI-DLP"
+  },
+  "storage": {
+    "managed_schema": "managed_schema.json"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*"
+      ],
+      "js": [
+        "content/core.js",
+        "content/chatgpt.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://claude.ai/*"
+      ],
+      "js": [
+        "content/core.js",
+        "content/claude.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://gemini.google.com/*"
+      ],
+      "js": [
+        "content/core.js",
+        "content/gemini.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ]
+}

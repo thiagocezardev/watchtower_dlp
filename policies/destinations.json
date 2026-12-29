@@ -1,0 +1,9 @@
+{
+  "version": "2026.12.03-1",
+  "protected_destinations": [
+    { "application": "chatgpt", "hosts": ["chatgpt.com", "chat.openai.com"] },
+    { "application": "claude",  "hosts": ["claude.ai"] },
+    { "application": "gemini",  "hosts": ["gemini.google.com"] }
+  ],
+  "fail_mode": "BLOCK"
+}

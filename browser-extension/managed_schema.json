@@ -1,0 +1,78 @@
+{
+  "type": "object",
+  "properties": {
+    "inspectImages": {
+      "title": "Inspecionar imagens",
+      "description": "Imagens anexadas, arrastadas ou coladas (PNG, JPEG, WebP, BMP) passam por OCR no agente antes do envio. Com false, todas as imagens são bloqueadas. Padrão: true.",
+      "type": "boolean"
+    },
+    "inspectFiles": {
+      "title": "Inspecionar arquivos",
+      "description": "Arquivos anexados, arrastados ou colados (texto, CSV, Word, Excel, PowerPoint, PDF, OpenDocument) são inspecionados no agente antes do envio: limpos seguem, com dados pessoais seguem sanitizados, com segredo ou conteúdo não verificável ficam de fora. Padrão: true.",
+      "type": "boolean"
+    },
+    "blockFileUploads": {
+      "title": "Bloquear arquivos quando a inspeção de arquivos estiver desligada",
+      "description": "Só vale com inspectFiles=false: bloqueia anexos que não são imagem. Padrão: true.",
+      "type": "boolean"
+    },
+    "selectors": {
+      "title": "Seletores extras por aplicação",
+      "description": "Seletores CSS adicionais para o campo de mensagem e o botão de envio, usados quando o site muda a interface. Somente seletores; nunca código.",
+      "type": "object",
+      "properties": {
+        "chatgpt": {
+          "type": "object",
+          "properties": {
+            "composer": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "send": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "claude": {
+          "type": "object",
+          "properties": {
+            "composer": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "send": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "gemini": {
+          "type": "object",
+          "properties": {
+            "composer": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "send": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

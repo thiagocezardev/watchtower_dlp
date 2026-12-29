@@ -1,0 +1,59 @@
+{
+  "agent": {
+    "environment": "pilot",
+    "log_level": "INFO"
+  },
+  "server": {
+    "url": null,
+    "heartbeat_seconds": 60,
+    "retry_interval_seconds": 30,
+    "policy_poll_seconds": 300,
+    "timeout_seconds": 10,
+    "ca_bundle": null,
+    "event_batch_size": 100
+  },
+  "inspection": {
+    "text_enabled": true,
+    "image_enabled": true,
+    "max_text_chars": 50000,
+    "max_image_size_mb": 10,
+    "ocr_timeout_seconds": 10,
+    "max_concurrent_scans": 1,
+    "scan_timeout_seconds": 10,
+    "preload_models": false,
+    "unload_models_after_idle_minutes": 0
+  },
+  "policy": {
+    "default_action": "REVIEW",
+    "block_on_scanner_error": true,
+    "sanitize_personal_data": true,
+    "block_secrets": true
+  },
+  "events": {
+    "send_allow_events": false,
+    "max_queue_events": 50000
+  },
+  "destinations": [
+    "chatgpt.com",
+    "chat.openai.com",
+    "claude.ai",
+    "gemini.google.com",
+    "api.anthropic.com"
+  ],
+  "clipboard": {
+    "enabled": true,
+    "restore_on_leave": true,
+    "apps": [
+      {
+        "exe": "claude.exe",
+        "application": "claude-desktop",
+        "destination": "claude.ai"
+      },
+      {
+        "exe": "chatgpt.exe",
+        "application": "chatgpt-desktop",
+        "destination": "chatgpt.com"
+      }
+    ]
+  }
+}
