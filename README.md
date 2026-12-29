@@ -1,4 +1,4 @@
-# Public DLP
+# Watchtower DLP
 
 Camada local de proteção contra vazamento de dados no uso de ferramentas de IA. O projeto inspeciona mensagens, arquivos e imagens antes do envio, podendo sanitizar dados pessoais, bloquear segredos e registrar somente metadados.
 
