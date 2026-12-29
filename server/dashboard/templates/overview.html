@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Visão geral{% endblock %}
+{% block content %}
+{% set periodo = {'24h':'últimas 24 horas','7d':'últimos 7 dias','30d':'últimos 30 dias','90d':'últimos 90 dias'} %}
+<div class="head-row">
+  <div><h1>Visão geral</h1><p class="lead">Eventos dos {{ periodo[ov.period] }}. Só metadados: o conteúdo das mensagens nunca sai das máquinas.</p></div>
+  <nav class="seg" aria-label="Período">{% for p in periods %}<a href="/admin?period={{ p }}" class="{{ 'on' if p == ov.period }}">{{ p }}</a>{% endfor %}</nav>
+</div>
+
+<div class="tiles">
+  <a class="glass tile" href="/admin/eventos?period={{ ov.period }}"><div class="lbl">{{ icon('TOTAL') }}Eventos</div><div class="val">{{ ov.total|n }}</div><div class="sub">no período</div></a>
+  {% for d in ['BLOCK','REVIEW','SANITIZE'] %}
+  <a class="glass tile" href="/admin/eventos?period={{ ov.period }}&decision={{ d }}"><div class="lbl">{{ icon(d) }}{{ {'BLOCK':'Bloqueados','REVIEW':'Retidos','SANITIZE':'Sanitizados'}[d] }}</div>
+    <div class="val">{{ (ov.by_decision.get(d, 0))|n }}</div>
+    <div class="sub">{% if ov.total %}{{ ((ov.by_decision.get(d, 0) * 100 / ov.total)|round|int) }}% dos eventos{% else %}—{% endif %}</div></a>
+  {% endfor %}
+  <a class="glass tile" href="/admin/agentes"><div class="lbl">{{ icon('AGENT') }}Agentes</div><div class="val">{{ health.online }}<span class="muted small"> / {{ health.total }}</span></div><div class="sub">conectados agora</div></a>
+  <a class="glass tile" href="/admin/agentes"><div class="lbl">{{ icon('REVIEW' if health.stale else 'AGENT') }}Sem contato</div><div class="val">{{ health.stale|length }}</div><div class="sub">há mais de 24 h</div></a>
+</div>
+
+<div class="section">Evolução</div>
+<div class="glass">
+  <p class="chart-title">Eventos por {{ 'hora' if ov.period == '24h' else 'dia' }}</p>
+  <p class="chart-sub">Todas as decisões, horário de Brasília.</p>
+  {{ g.daily }}
+  <details class="table-view"><summary>Ver como tabela</summary>
+    <table><thead><tr><th>{{ 'Hora' if ov.period == '24h' else 'Dia' }}</th><th>Total</th><th>Bloqueados</th><th>Retidos</th><th>Sanitizados</th><th>Permitidos</th></tr></thead>
+    <tbody>{% for d in ov.daily if d.total %}<tr><td>{{ d.label }}</td><td class="num">{{ d.total }}</td><td class="num">{{ d.BLOCK }}</td><td class="num">{{ d.REVIEW }}</td><td class="num">{{ d.SANITIZE }}</td><td class="num">{{ d.ALLOW }}</td></tr>
+    {% else %}<tr><td colspan="6">Nenhum evento no período.</td></tr>{% endfor %}</tbody></table>
+  </details>
+</div>
+<div class="grid3 mt16">
+  {% for d in ['BLOCK','REVIEW','SANITIZE'] %}
+  <div class="glass"><p class="sm-title">{{ icon(d) }}{{ {'BLOCK':'Bloqueados','REVIEW':'Retidos para revisão','SANITIZE':'Sanitizados'}[d] }}</p>{{ small[d] }}</div>
+  {% endfor %}
+</div>
+
+<div class="section">O que foi detectado</div>
+<div class="grid2">
+  <div class="glass"><p class="chart-title">Por tipo de dado</p><p class="chart-sub">Eventos em que o tipo apareceu. Clique para ver os eventos.</p>
+    {% if ov.by_entity %}{{ g.entity }}{% else %}<p class="nothing">Nenhum dado detectado no período.</p>{% endif %}</div>
+  <div class="stack">
+    <div class="glass"><p class="chart-title">Por aplicação</p><p class="chart-sub">Onde a tentativa de envio aconteceu.</p>
+      {% if ov.by_application %}{{ g.app }}{% else %}<p class="nothing">Sem eventos.</p>{% endif %}</div>
+    <div class="glass"><p class="chart-title">Arquivos por formato</p><p class="chart-sub">Anexos e arquivos lidos com ocorrência (bloqueados, retidos ou sanitizados).</p>
+      {% if ov.by_file_kind %}{{ g.files }}{% else %}<p class="nothing">Nenhum arquivo com ocorrência no período.</p>{% endif %}</div>
+    <div class="glass"><p class="chart-title">Por severidade</p><p class="chart-sub">Da mais grave para a menos grave.</p>
+      {% if ov.by_severity %}{{ g.severity }}{% else %}<p class="nothing">Sem eventos.</p>{% endif %}</div>
+  </div>
+</div>
+
+<div class="section">Quem</div>
+<div class="grid2">
+  <div class="glass"><p class="chart-title">Usuários com mais eventos</p><p class="chart-sub">Cinco primeiros. Um número alto pede orientação, não necessariamente punição.</p>
+    {% if ov.top_users %}{{ g.users }}{% else %}<p class="nothing">Sem eventos.</p>{% endif %}</div>
+  <div class="glass"><p class="chart-title">Máquinas com mais eventos</p><p class="chart-sub">Cinco primeiras.</p>
+    {% if ov.top_hosts %}{{ g.hosts }}{% else %}<p class="nothing">Sem eventos.</p>{% endif %}</div>
+</div>
+
+<div class="section">Atenção</div>
+<div class="glass">
+  <ul class="alerts">
+    {% if ov.bypass %}<li>{{ icon('BLOCK') }}<div><b>{{ ov.bypass }} possíveis tentativas de contorno</b> no período. <a href="/admin/eventos?period={{ ov.period }}&event_type=POSSIBLE_BYPASS">Ver eventos</a></div></li>{% endif %}
+    {% if ov.failures %}<li>{{ icon('REVIEW') }}<div><b>{{ ov.failures }} falhas de proteção</b> (agente indisponível, interface não reconhecida). <a href="/admin/eventos?period={{ ov.period }}&event_type=FAILURE">Ver eventos</a></div></li>{% endif %}
+    {% for a in health.tampered %}<li>{{ icon('BLOCK') }}<div><b>{{ a.hostname }}: arquivos do agente alterados.</b> A instalação não confere com o pacote assinado. Investigue a máquina e reinstale o MSI.</div></li>{% endfor %}
+    {% for a in health.stale[:8] %}<li>{{ icon('REVIEW') }}<div><b>{{ a.hostname }}</b> sem contato desde {{ a.last_seen|dt }}. A máquina pode estar desligada ou o serviço parado.</div></li>{% endfor %}
+    {% if health.stale|length > 8 %}<li>{{ icon('REVIEW') }}<div>E mais {{ health.stale|length - 8 }} máquinas sem contato. <a href="/admin/agentes">Ver agentes</a></div></li>{% endif %}
+    {% for a in health.dropped %}<li>{{ icon('BLOCK') }}<div><b>{{ a.hostname }}</b> descartou {{ a.events_dropped }} eventos (fila local cheia por muito tempo sem servidor).</div></li>{% endfor %}
+    {% for a in health.backlog %}<li>{{ icon('REVIEW') }}<div><b>{{ a.hostname }}</b> tem {{ a.queue_size }} eventos aguardando envio.</div></li>{% endfor %}
+    {% for a in health.outdated %}<li>{{ icon('REVIEW') }}<div><b>{{ a.hostname }}</b> está conectado mas usa a política seq. {{ a.policy_sequence }} (vigente: {{ latest.sequence }}).</div></li>{% endfor %}
+    {% for e in health.tools_unprotected %}<li>{{ icon('BLOCK') }}<div><b>{{ e.name }} sem proteção</b> em {{ e.machines - e.protected }} máquina(s): {{ e.unprotected_hosts[:5]|join(', ') }}. Rode a instalação da proteção (<a href="/admin/destinos">Destinos de IA</a>).</div></li>{% endfor %}
+    {% for e in health.tools_blocked %}<li>{{ icon('REVIEW') }}<div><b>{{ e.name }}</b>, marcado para bloqueio, está instalado em {{ e.machines }} máquina(s).</div></li>{% endfor %}
+    {% if not (ov.bypass or ov.failures or health.tampered or health.stale or health.dropped or health.backlog or health.outdated or health.tools_unprotected or health.tools_blocked) %}<li class="nothing">Nada pedindo atenção agora.</li>{% endif %}
+  </ul>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/charts.js"></script>{% endblock %}

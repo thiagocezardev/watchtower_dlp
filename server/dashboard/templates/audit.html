@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Auditoria{% endblock %}
+{% block content %}
+<h1>Auditoria</h1>
+<p class="lead">Ações administrativas e de inscrição (últimas 300).</p>
+<div class="glass">
+<table>
+<thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Alvo</th><th>Detalhes</th></tr></thead>
+<tbody>
+{% for r in rows %}
+<tr><td class="small">{{ r.at|dt }}</td><td>{{ r.actor }}</td><td class="mono small">{{ r.action }}</td><td class="mono small">{{ r.target }}</td>
+  <td class="small mono muted">{{ r.detail|tojson if r.detail else '' }}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">Sem registros.</td></tr>{% endfor %}
+</tbody></table>
+</div>
+{% endblock %}

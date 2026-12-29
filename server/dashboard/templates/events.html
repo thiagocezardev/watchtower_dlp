@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Eventos{% endblock %}
+{% block content %}
+<h1>Eventos</h1>
+<p class="lead">Só metadados: o conteúdo das mensagens nunca sai das máquinas. Clique num evento para ver os detalhes.</p>
+<form class="glass filters" method="get" action="/admin/eventos">
+  <div><label for="f-period">Período</label>
+    <select id="f-period" name="period"><option value="">Datas abaixo</option>{% for p in periods %}<option value="{{ p }}" {{ 'selected' if f.period==p }}>Últimos {{ p }}</option>{% endfor %}</select></div>
+  <div><label for="f-start">De</label><input id="f-start" type="date" name="start" value="{{ f.start }}"></div>
+  <div><label for="f-end">Até</label><input id="f-end" type="date" name="end" value="{{ f.end }}"></div>
+  <div><label for="f-user">Usuário</label><input id="f-user" type="text" name="user" value="{{ f.user }}" placeholder="parte do nome"></div>
+  <div><label for="f-host">Máquina</label><input id="f-host" type="text" name="hostname" value="{{ f.hostname }}" placeholder="parte do nome"></div>
+  <div><label for="f-app">Aplicação</label>
+    <select id="f-app" name="application"><option value="">Todas</option>{% for a in opts.applications %}<option value="{{ a }}" {{ 'selected' if f.application==a }}>{{ APP_LABELS.get(a, a) }}</option>{% endfor %}</select></div>
+  <div><label for="f-content">Conteúdo</label>
+    <select id="f-content" name="content"><option value="">Tudo</option>
+      <option value="mensagens" {{ 'selected' if f.content=='mensagens' }}>Mensagens e prompts</option>
+      <option value="arquivos" {{ 'selected' if f.content=='arquivos' }}>Arquivos e imagens</option>
+      {% for k in opts.file_kinds %}<option value="{{ k }}" {{ 'selected' if f.content==k }}>Arquivo: {{ CONTENT_LABELS.get(k, k) }}</option>{% endfor %}</select></div>
+  <div><label for="f-ent">Tipo de dado</label>
+    <select id="f-ent" name="entity"><option value="">Todos</option>{% for e in opts.entities %}<option value="{{ e }}" {{ 'selected' if f.entity==e }}>{{ ENTITY_LABELS.get(e, e) }}</option>{% endfor %}</select></div>
+  <div><label for="f-sev">Severidade</label>
+    <select id="f-sev" name="severity"><option value="">Todas</option>{% for s in opts.severities %}<option value="{{ s }}" {{ 'selected' if f.severity==s }}>{{ SEVERITY_LABELS[s] }}</option>{% endfor %}</select></div>
+  <div><label for="f-dec">Decisão</label>
+    <select id="f-dec" name="decision"><option value="">Todas</option>{% for d in opts.decisions %}<option value="{{ d }}" {{ 'selected' if f.decision==d }}>{{ DECISION_LABELS[d] }}</option>{% endfor %}</select></div>
+  <div class="actions">{% if f.event_type %}<input type="hidden" name="event_type" value="{{ f.event_type }}">{% endif %}
+    <button class="btn primary" type="submit">Filtrar</button><a class="btn" href="/admin/eventos">Limpar</a></div>
+</form>
+{% if f.period and (f.start or f.end) %}<p class="note">Com um período selecionado, as datas são ignoradas. Escolha "Datas abaixo" para usar De/Até.</p>{% endif %}
+{% if f.event_type %}<p class="note">Mostrando só eventos do tipo <b>{{ EVENT_TYPE_LABELS.get(f.event_type, f.event_type) }}</b>.</p>{% endif %}
+<div class="glass mt16">
+<table>
+<thead><tr><th>Quando</th><th>Usuário</th><th>Máquina</th><th>Aplicação</th><th>Conteúdo</th><th>Detectado</th><th>Severidade</th><th>Decisão</th></tr></thead>
+<tbody>
+{% for e in events %}
+<tr class="link-row" data-href="/admin/eventos/{{ e.event_id }}"><td class="small"><a href="/admin/eventos/{{ e.event_id }}">{{ e.received_at|dt }}</a></td><td>{{ e.user_id }}</td><td class="small">{{ e.hostname }}</td><td>{{ APP_LABELS.get(e.application, e.application) }}</td>
+  <td class="small">{% if e.channel in FILE_CHANNELS %}{{ CONTENT_LABELS.get(e.content_type, e.content_type) }}{% else %}{{ CHANNEL_LABELS.get(e.channel, e.channel) }}{% endif %}</td>
+  <td class="small">{% for x in e.entities %}<span class="pill">{{ ENTITY_LABELS.get(x.type, x.type) }}{% if x.count > 1 %} ×{{ x.count }}{% endif %}</span> {% else %}<span class="muted">{{ EVENT_TYPE_LABELS.get(e.event_type, e.event_type) }} · {{ e.reason }}</span>{% endfor %}</td>
+  <td><span class="pill {{ e.severity }}">{{ SEVERITY_LABELS.get(e.severity, e.severity) }}</span></td><td><span class="pill {{ e.decision }}">{{ DECISION_LABELS.get(e.decision, e.decision) }}</span></td></tr>
+{% else %}<tr><td colspan="8" class="empty">Nenhum evento com esses filtros.</td></tr>{% endfor %}
+</tbody></table>
+<div class="pager"><span>{{ total|n }} evento{{ 's' if total != 1 }}{% if pages > 1 %} · página {{ page }} de {{ pages|n }}{% endif %}</span>
+  <span class="row">{% if page > 1 %}<a class="btn sm" href="/admin/eventos?{{ qs }}{{ '&' if qs }}page={{ page - 1 }}">Anterior</a>{% endif %}
+  {% if page < pages %}<a class="btn sm" href="/admin/eventos?{{ qs }}{{ '&' if qs }}page={{ page + 1 }}">Próxima</a>{% endif %}</span></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/charts.js"></script>{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Tokens de inscrição{% endblock %}
+{% block content %}
+<h1>Tokens de inscrição</h1>
+<p class="lead">Um token permite que máquinas se inscrevam sozinhas no servidor. Distribua-o por GPO ("Token de inscrição"). Cada máquina recebe uma credencial própria na inscrição; o token não autentica mais nada depois disso.</p>
+{% if new_token %}
+<div class="glass stack">
+  <h2>Token criado</h2>
+  <p>Copie agora: ele não será mostrado de novo.</p>
+  <div class="secret" id="newtok">{{ new_token }}</div>
+  <div><button class="btn sm" type="button" data-copy="newtok">Copiar</button></div>
+</div>
+{% endif %}
+<div class="grid2">
+<form class="glass stack" method="post" action="/admin/inscricao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <h2>Novo token</h2>
+  <div class="field"><label for="n">Nome</label><input id="n" type="text" name="name" maxlength="80" required placeholder="Piloto - TI"></div>
+  <div class="grid2">
+    <div class="field"><label for="d">Validade (dias)</label><input id="d" type="number" name="days" min="1" max="365" value="30"></div>
+    <div class="field"><label for="m">Máximo de máquinas</label><input id="m" type="number" name="max_uses" min="1" max="100000" value="500"></div>
+  </div>
+  <button class="btn primary" type="submit">Criar token</button>
+</form>
+<div class="glass">
+<table>
+<thead><tr><th>Nome</th><th>Uso</th><th>Validade</th><th></th></tr></thead>
+<tbody>
+{% for t in tokens %}
+<tr><td><b>{{ t.name }}</b><div class="small muted">por {{ t.created_by }}</div></td>
+  <td class="num">{{ t.uses }} / {{ t.max_uses }}</td>
+  <td class="small">{% if t.revoked %}<span class="pill danger">Revogado</span>{% else %}{{ t.expires_at|dt }}{% endif %}</td>
+  <td>{% if not t.revoked %}<form method="post" action="/admin/inscricao/{{ t.id }}/revogar" data-confirm="Revogar o token {{ t.name }}? Máquinas já inscritas continuam funcionando.">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm danger" type="submit">Revogar</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="empty">Nenhum token.</td></tr>{% endfor %}
+</tbody></table>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Importação de regras{% endblock %}
+{% block content %}
+<p class="small"><a href="/admin/treinamento">← Treinamento</a></p>
+<h1>Relatório da importação</h1>
+<p class="lead">Nada foi gravado ainda. Marque o que aceitar. Regras atuais que não estão no arquivo continuam como estão.</p>
+{% if imp.applied_at %}<div class="banner">Importação aplicada em {{ imp.applied_at|dt }}.</div>{% endif %}
+{% for e in rep.parse_errors %}<div class="banner warn">{{ e }}</div>{% endfor %}
+<form method="post" action="/admin/treinamento/importacoes/{{ imp.id }}/aplicar">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="section">Regras ({{ rep.rules|length }})</div>
+{% for r in rep.rules %}
+<div class="glass stack mt16">
+  <div class="row nowrap">
+    {% set can = not r.errors and r.status in ('nova', 'alterada') %}
+    <label class="row nowrap"><input type="checkbox" name="accept" value="{{ r.entity }}" {{ 'checked' if can and not r.warnings }} {{ 'disabled' if not can or imp.applied_at }}>
+      <b>{{ r.name or r.entity }}</b> <span class="mono small muted">{{ r.entity }}</span></label>
+    {% if r.errors %}<span class="pill danger">Inválida</span>{% elif r.status == 'nova' %}<span class="pill ok">Nova</span>{% elif r.status == 'alterada' %}<span class="pill warn">Alterada</span>{% else %}<span class="pill">{{ r.status|capitalize }}</span>{% endif %}
+    <span class="pill {{ r.data.action }}">{{ r.data.action }}</span>
+    {% if r.line %}<span class="small muted">linha {{ r.line }} do .md</span>{% endif %}
+  </div>
+  {% for e in r.errors %}<div class="banner danger">{{ e }}</div>{% endfor %}
+  {% for w in r.warnings %}<div class="banner warn">{{ w }}</div>{% endfor %}
+  {% if not r.errors and r.status in ('nova', 'alterada') %}
+  <div class="small">Detecta <b>{{ r.detect_hits }}</b> caso(s) "Detectar" · exemplos com erro: <b>{{ r.examples_failed|length }}</b> · falsos positivos no conjunto de frases: <b>{{ r.false_positives|length }}</b></div>
+  {% endif %}
+  <details><summary class="small">Ver detalhes</summary>
+    <table class="small"><tbody>
+      {% for p in r.data.patterns %}<tr><td>Expressão {{ loop.index }}</td><td class="mono">{{ p.regex }}</td><td>{{ p.score }}</td></tr>{% endfor %}
+      {% if r.data.deny_list %}<tr><td>Termos</td><td class="mono" colspan="2">{{ r.data.deny_list|join(' · ') }}</td></tr>{% endif %}
+      {% if r.data.context %}<tr><td>Contexto</td><td colspan="2">{{ r.data.context|join(', ') }}</td></tr>{% endif %}
+      <tr><td>Categoria / severidade</td><td colspan="2">{{ r.data.category }} / {{ r.data.severity }}</td></tr>
+      {% if r.before %}<tr><td>Antes</td><td class="mono" colspan="2">{% for p in r.before.patterns %}{{ p.regex }}<br>{% endfor %}{{ r.before.action }} · {{ r.before.severity }}</td></tr>{% endif %}
+      {% for t in r.examples_failed or [] %}<tr><td>Exemplo com erro</td><td class="mono" colspan="2">{{ t }}</td></tr>{% endfor %}
+      {% for f in (r.false_positives or [])[:5] %}<tr><td>Falso positivo</td><td colspan="2">{{ f.phrase }}</td></tr>{% endfor %}
+      {% for t in (r.ignore_hits or [])[:5] %}<tr><td>Caso IGNORE detectado</td><td class="mono" colspan="2">{{ t }}</td></tr>{% endfor %}
+    </tbody></table>
+  </details>
+</div>
+{% else %}<div class="glass empty mt16">Nenhuma regra no arquivo.</div>{% endfor %}
+
+<div class="section">Casos de teste novos ({{ rep.new_cases|length }})</div>
+<div class="glass stack">
+  {% if rep.new_cases %}
+  <label class="row nowrap"><input type="checkbox" name="cases" value="1" checked {{ 'disabled' if imp.applied_at }}> Incluir {{ rep.new_cases|length }} caso(s) novo(s)</label>
+  <table class="small"><tbody>{% for c in rep.new_cases[:50] %}<tr><td class="mono">{{ c.text|truncate(140) }}</td><td>{{ 'Detectar' if c.expect == 'DETECT' else 'Ignorar' }}</td><td class="mono">{{ c.entity or '' }}</td></tr>{% endfor %}</tbody></table>
+  {% if rep.new_cases|length > 50 %}<p class="small muted">E mais {{ rep.new_cases|length - 50 }}.</p>{% endif %}
+  {% else %}<p class="small muted">Nenhum caso novo{% if rep.skipped_cases %} ({{ rep.skipped_cases }} já cadastrados){% endif %}.</p>{% endif %}
+</div>
+{% if not imp.applied_at %}
+<div class="row mt16"><button class="btn primary" type="submit">Aplicar selecionados</button><a class="btn" href="/admin/treinamento">Descartar</a></div>
+<p class="note">Regras com aviso vêm desmarcadas: revise antes de aceitar. Depois de aplicar, as mudanças aparecem em "Revisar e publicar".</p>
+{% endif %}
+</form>
+{% endblock %}

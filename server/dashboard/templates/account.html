@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Minha conta{% endblock %}
+{% block content %}
+<h1>Minha conta</h1>
+<p class="lead">{{ ctx.user.display_name or ctx.user.username }}{% if ctx.user.display_name %} ({{ ctx.user.username }}){% endif %} · {{ 'Administrador' if ctx.is_admin else 'Somente leitura' }}{% if ctx.user.auth_source == 'ad' %} · conta do Active Directory{% endif %}</p>
+{% if ctx.user.must_change_password %}<div class="banner warn">Você está com uma senha provisória. Defina uma senha própria para continuar.</div>{% endif %}
+{% if error %}<div class="banner danger mt16">{{ error }}</div>{% endif %}
+{% if ok %}<div class="banner mt16">{{ ok }}</div>{% endif %}
+{% if ctx.user.auth_source == 'ad' %}
+<div class="section">Senha</div>
+<div class="glass"><p class="small muted">Sua senha é a do Windows: troque-a com Ctrl+Alt+Del. O papel no painel vem dos grupos do AD e é atualizado a cada entrada.</p></div>
+{% else %}
+<div class="section">Trocar senha</div>
+<form class="glass stack" method="post" action="/admin/conta/senha">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="grid3">
+    <div><label for="cp">Senha atual</label><input id="cp" type="password" name="current_password" required autocomplete="current-password"></div>
+    <div><label for="np">Nova senha</label><input id="np" type="password" name="new_password" required minlength="12" autocomplete="new-password"></div>
+    <div><label for="cf">Confirme a nova senha</label><input id="cf" type="password" name="confirm" required minlength="12" autocomplete="new-password"></div>
+  </div>
+  <p class="hint">Pelo menos 12 caracteres. Frases longas são mais fáceis de lembrar e mais seguras. Ao trocar, suas outras sessões são encerradas.</p>
+  <div><button class="btn primary" type="submit">Trocar senha</button></div>
+</form>
+{% endif %}
+{% if not ctx.user.must_change_password %}
+<div class="section">Tokens da API de consulta</div>
+<div class="glass stack">
+  <p class="small muted">Para scripts, relatórios ou SIEM consultarem <span class="mono">GET /api/v1/events</span>, <span class="mono">/api/v1/events/{id}</span> e <span class="mono">/api/v1/agents</span> com <span class="mono">Authorization: Bearer &lt;token&gt;</span>. O token tem as mesmas permissões de leitura que você e é desativado junto com a sua conta.</p>
+  {% if new_token %}
+  <div class="banner warn">Copie o token agora. Ele não será mostrado de novo.</div>
+  <div class="row"><div class="secret" id="new-token">{{ new_token }}</div><button class="btn sm" type="button" data-copy="new-token">Copiar</button></div>
+  {% endif %}
+  <table>
+  <thead><tr><th>Nome</th><th>Criado</th><th>Último uso</th><th>Situação</th><th></th></tr></thead>
+  <tbody>
+  {% for t in tokens %}<tr><td>{{ t.name }}</td><td class="small">{{ t.created_at|dt }}</td><td class="small">{{ t.last_used|dt }}</td>
+    <td>{% if t.revoked %}<span class="pill danger">Revogado</span>{% else %}<span class="pill ok">Ativo</span>{% endif %}</td>
+    <td>{% if not t.revoked %}<form method="post" action="/admin/conta/tokens/{{ t.id }}/revogar" data-confirm="Revogar o token {{ t.name }}?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm danger" type="submit">Revogar</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">Nenhum token.</td></tr>{% endfor %}
+  </tbody></table>
+  <form class="row" method="post" action="/admin/conta/tokens"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="text" name="name" maxlength="80" placeholder="Nome (ex.: integração SIEM)" aria-label="Nome do token" class="w-auto" required>
+    <button class="btn" type="submit">Criar token</button></form>
+</div>
+{% endif %}
+{% endblock %}

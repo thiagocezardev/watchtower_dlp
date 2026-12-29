@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Entrar{% endblock %}
+{% block bare %}
+<div class="login">
+  <form class="glass stack" method="post" action="/login">
+    <div class="brand login-brand"><span class="mark"><i></i><i></i></span>AI-DLP</div>
+    <div><h1>Entrar no painel</h1><p class="lead">Regras de bloqueio, publicações e agentes.</p></div>
+    {% if no_admins %}<div class="banner warn">Nenhum administrador cadastrado. No servidor, rode: python -m server.manage create-admin --username SEU_USUARIO</div>{% endif %}
+    {% if error %}<div class="banner danger">{{ error }}</div>{% endif %}
+    <div class="field"><label for="u">Usuário</label><input id="u" type="text" name="username" autocomplete="username" required autofocus{% if ad %} placeholder="seu usuário do Windows"{% endif %}></div>
+    <div class="field"><label for="p">Senha</label><input id="p" type="password" name="password" autocomplete="current-password" required></div>
+    <button class="btn primary block" type="submit">Entrar</button>
+    {% if ad %}<p class="hint">Use sua conta da rede (usuário e senha do Windows). Contas locais de emergência também funcionam aqui.</p>{% endif %}
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Treinamento das regras{% endblock %}
+{% block content %}
+<h1>Treinamento das regras com IA</h1>
+<p class="lead">Exporte as regras e os casos de teste em <b>.md</b>, peça a uma IA aprovada pela empresa para melhorar as regras e importe o arquivo de volta. A importação mostra um relatório e só grava o que você aceitar; nenhuma regra atual é apagada. Depois, publique como de costume.</p>
+{% if error %}<div class="banner danger">{{ error }}</div>{% endif %}
+{% if ok %}<div class="banner">{{ ok }}{% if ctx.is_admin %} <a class="btn sm dark" href="/admin/publicar">Revisar e publicar</a>{% endif %}</div>{% endif %}
+
+<div class="grid2 mt16">
+  <div class="glass stack">
+    <p class="sm-title">1. Exportar</p>
+    <p class="small muted">O arquivo traz as instruções para a IA, o que as regras nativas já cobrem, as regras próprias e os casos de teste. Use só dados fictícios nos casos.</p>
+    <div><a class="btn primary" href="/admin/treinamento/exportar.md">Baixar .md</a></div>
+  </div>
+  <div class="glass stack">
+    <p class="sm-title">2. Importar o .md devolvido pela IA</p>
+    {% if ctx.is_admin %}
+    <form method="post" action="/admin/treinamento/importar" enctype="multipart/form-data" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="file" name="file" accept=".md,text/markdown,text/plain" aria-label="Arquivo .md">
+      <details><summary class="small">ou colar o conteúdo</summary><textarea name="md" rows="6" placeholder="Cole aqui o .md"></textarea></details>
+      <div><button class="btn" type="submit">Analisar arquivo</button></div>
+    </form>
+    {% else %}<p class="small muted">Somente administradores importam regras.</p>{% endif %}
+  </div>
+</div>
+
+<div class="section">Casos de teste</div>
+<div class="tiles tiles4">
+  <div class="glass tile"><div class="lbl">Casos</div><div class="val">{{ stats.total }}</div></div>
+  <div class="glass tile"><div class="lbl">Atendidos</div><div class="val">{{ stats.ok }}</div><div class="sub">pelas regras próprias</div></div>
+  <div class="glass tile"><div class="lbl">Sem regra própria</div><div class="val">{{ stats.missing }}</div><div class="sub">podem estar nas nativas</div></div>
+  <div class="glass tile"><div class="lbl">Falsos positivos</div><div class="val">{{ stats.fp }}</div><div class="sub">IGNORE detectado</div></div>
+</div>
+<div class="glass mt16">
+<table>
+<thead><tr><th>Texto (fictício)</th><th>Esperado</th><th>Regras próprias que detectam</th><th>Situação</th><th></th></tr></thead>
+<tbody>
+{% for row in coverage %}{% set c = row.case %}
+<tr><td class="mono small">{{ c.text|truncate(140) }}{% if c.note %}<div class="muted">{{ c.note }}</div>{% endif %}</td>
+  <td><span class="pill {{ 'BLOCK' if c.expect == 'DETECT' else 'ALLOW' }}">{{ 'Detectar' if c.expect == 'DETECT' else 'Ignorar' }}</span>{% if c.entity %}<div class="small mono muted">{{ c.entity }}</div>{% endif %}</td>
+  <td class="small mono">{{ row.hits|join(', ') or '—' }}</td>
+  <td>{% if row.ok %}<span class="pill ok">OK</span>{% elif row.status == 'falso positivo' %}<span class="pill danger">Falso positivo</span>{% else %}<span class="pill warn">Sem regra própria</span>{% endif %}</td>
+  <td>{% if ctx.is_admin %}<form method="post" action="/admin/treinamento/casos/{{ c.id }}/excluir" data-confirm="Excluir este caso de teste?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm" type="submit">Excluir</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="empty">Nenhum caso ainda. Cadastre um exemplo fictício de algo que passou e não deveria.</td></tr>{% endfor %}
+</tbody></table>
+<p class="note">"Sem regra própria" não quer dizer que passa: as regras nativas do agente (CPF, chaves conhecidas, palavra-chave + valor...) podem cobrir o caso. Para conferir com o motor completo, rode na estação: <span class="mono">python -m agent.tools.evaluate_cases arquivo.md</span>.</p>
+</div>
+
+{% if ctx.is_admin %}
+<div class="section">Novo caso de teste</div>
+<form class="glass stack" method="post" action="/admin/treinamento/casos">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div><label for="ct">Texto (somente dados fictícios)</label><textarea id="ct" name="text" rows="3" required maxlength="2000" placeholder="ex.: a chave do parceiro é ptk_live_9f8e7d6c5b4a39281706f5e4"></textarea></div>
+  <div class="grid3">
+    <div><label for="ce">Esperado</label><select id="ce" name="expect"><option value="DETECT">Detectar (não pode passar)</option><option value="IGNORE">Ignorar (não pode ser bloqueado)</option></select></div>
+    <div><label for="cn">Tipo esperado (opcional)</label><input id="cn" type="text" name="entity" maxlength="40" placeholder="ex.: CHAVE_PARCEIRO"></div>
+    <div><label for="co">Observação (opcional)</label><input id="co" type="text" name="note" maxlength="300"></div>
+  </div>
+  <div><button class="btn primary" type="submit">Incluir caso</button></div>
+</form>
+{% endif %}
+
+{% if imports %}
+<div class="section">Importações recentes</div>
+<div class="glass"><table><thead><tr><th>Quando</th><th>Quem</th><th>Situação</th><th></th></tr></thead><tbody>
+{% for i in imports %}<tr><td class="small">{{ i.created_at|dt }}</td><td>{{ i.created_by }}</td><td>{% if i.applied_at %}<span class="pill ok">Aplicada {{ i.applied_at|dt }}</span>{% else %}<span class="pill">Aguardando revisão</span>{% endif %}</td>
+<td>{% if ctx.is_admin %}<a class="btn sm" href="/admin/treinamento/importacoes/{{ i.id }}">Abrir</a>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+{% endblock %}

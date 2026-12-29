@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Publicações{% endblock %}
+{% block content %}
+<div class="row"><div><h1>Publicações</h1><p class="lead">Versões assinadas da política e quantas máquinas já aplicaram a mais recente.</p></div>
+{% if ctx.is_admin and pending %}<a class="btn primary right" href="/admin/publicar">Publicar alterações</a>{% endif %}</div>
+<div class="grid3">
+  <div class="glass"><div class="small muted">Versão vigente</div><div class="kpi">{{ versions[0].version if versions else '—' }}</div></div>
+  <div class="glass"><div class="small muted">Máquinas na versão vigente</div><div class="kpi">{{ rollout.latest }} / {{ rollout.total }}</div></div>
+  <div class="glass"><div class="small muted">Conectadas nos últimos 10 min</div><div class="kpi">{{ rollout.online }}</div></div>
+</div>
+<div class="section">Histórico</div>
+<div class="glass">
+<table>
+<thead><tr><th>Versão</th><th>Descrição</th><th>Por</th><th>Quando</th><th>Integridade</th><th></th></tr></thead>
+<tbody>
+{% for v in versions %}
+<tr>
+  <td><b>{{ v.version }}</b>{% if v.sequence == latest %} <span class="pill ok">vigente</span>{% endif %}<div class="small muted">sequência {{ v.sequence }}</div></td>
+  <td>{{ v.comment }}</td><td>{{ v.created_by }}</td><td class="small">{{ v.created_at|dt }}</td>
+  <td class="small mono muted" title="SHA-256 do pacote">{{ v.sha256[:16] }}…</td>
+  <td>{% if ctx.is_admin and v.sequence != latest %}
+    <form method="post" action="/admin/versoes/{{ v.sequence }}/republicar" data-confirm="Voltar todas as máquinas para o conteúdo da versão {{ v.version }}? Isso cria uma nova publicação.">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm" type="submit">Voltar para esta</button></form>
+  {% endif %}</td>
+</tr>
+{% else %}<tr><td colspan="6" class="empty">Nenhuma versão publicada.</td></tr>{% endfor %}
+</tbody></table>
+</div>
+{% endblock %}

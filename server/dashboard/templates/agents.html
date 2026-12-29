@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Agentes{% endblock %}
+{% block content %}
+<h1>Agentes</h1>
+<p class="lead">Máquinas inscritas, versão da política em uso e saúde do agente. Um agente revogado deixa de enviar e receber dados.</p>
+<div class="glass">
+<table>
+<thead><tr><th>Máquina</th><th>Situação</th><th>Política</th><th>Fila</th><th>Ferramentas de IA</th><th>Último contato</th><th>Versão</th><th></th></tr></thead>
+<tbody>
+{% for row in rows %}{% set a = row.a %}
+<tr>
+  <td><b>{{ a.hostname }}</b><div class="small muted mono">{{ a.id[:8] }}</div></td>
+  <td>{% if a.revoked %}<span class="pill danger">Revogado</span>{% elif row.online %}<span class="pill ok">Conectado</span>{% else %}<span class="pill warn">Sem contato</span>{% endif %}
+    {% if a.integrity == 'modified' %}<div><span class="pill danger" title="Arquivos do agente não conferem com o pacote instalado">Adulterado</span></div>{% elif a.integrity == 'ok' %}<div class="small muted">integridade ok</div>{% endif %}
+    {% if a.clipboard_guards %}<div class="small muted">área de transferência: {{ a.clipboard_guards }} sessão(ões)</div>{% endif %}</td>
+  <td>{% if a.policy_sequence == latest %}<span class="pill ok">vigente</span>{% elif a.policy_sequence is not none %}<span class="pill warn">seq. {{ a.policy_sequence }}</span>{% else %}—{% endif %}
+    {% if a.policy_source %}<div class="small muted">origem: {{ a.policy_source }}</div>{% endif %}</td>
+  <td class="num">{{ a.queue_size if a.queue_size is not none else '—' }}{% if a.events_dropped %} <span class="pill danger">{{ a.events_dropped }} perdidos</span>{% endif %}</td>
+  <td class="small">{% for t in a.ai_tools or [] %}<span class="pill {{ 'ok' if t.protected else ('danger' if t.protection in ('hook','protect') else '') }}" title="{{ 'protegida' if t.protected else 'sem proteção' }}">{{ t.name }}{% if t.protected %} ✓{% endif %}</span> {% else %}—{% endfor %}</td>
+  <td class="small">{{ a.last_seen|dt }}</td>
+  <td class="small">{{ a.agent_version or '—' }}</td>
+  <td>{% if ctx.is_admin and not a.revoked %}
+    <form method="post" action="/admin/agentes/{{ a.id }}/revogar" data-confirm="Revogar o agente de {{ a.hostname }}? A máquina precisará de nova inscrição.">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm danger" type="submit">Revogar</button></form>{% endif %}</td>
+</tr>
+{% else %}<tr><td colspan="8" class="empty">Nenhum agente inscrito. Crie um token em "Tokens de inscrição" e distribua por GPO.</td></tr>{% endfor %}
+</tbody></table>
+</div>
+{% endblock %}

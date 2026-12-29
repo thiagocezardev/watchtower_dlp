@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Regras de bloqueio{% endblock %}
+{% block content %}
+<div class="row"><div><h1>Regras de bloqueio</h1>
+<p class="lead">O que o agente detecta em cada mensagem e o que faz com ela. Mudanças só chegam às máquinas depois de publicadas.</p></div>
+{% if ctx.is_admin %}<a class="btn primary right" href="/admin/regras/nova">Nova regra</a>{% endif %}</div>
+
+{% if pending %}
+<div class="banner warn"><span>Há alterações ainda não publicadas.</span>{% if ctx.is_admin %}<a class="btn sm dark" href="/admin/publicar">Revisar e publicar</a>{% endif %}</div>
+{% endif %}
+
+<div class="section">Regras da empresa</div>
+<div class="glass">
+{% if custom %}
+<table>
+<thead><tr><th>Regra</th><th>Detecta</th><th>Ação</th><th>Severidade</th><th>Situação</th><th>Atualizada</th></tr></thead>
+<tbody>
+{% for r in custom %}
+<tr>
+  <td><a href="/admin/regras/{{ r.id }}">{{ r.name }}</a><div class="small muted mono">{{ r.entity }}</div></td>
+  <td class="small">{% if r.patterns %}{{ r.patterns|length }} expressão(ões){% endif %}{% if r.patterns and r.deny_list %} · {% endif %}{% if r.deny_list %}{{ r.deny_list|length }} termo(s){% endif %}</td>
+  <td><span class="pill {{ r.action }}">{{ r.action }}</span></td>
+  <td><span class="pill {{ r.severity|lower }}">{{ r.severity }}</span></td>
+  <td>{% if r.enabled %}<span class="pill ok">Ativa</span>{% else %}<span class="pill">Desativada</span>{% endif %}</td>
+  <td class="small muted">{{ r.updated_at|dt }}<br>{{ r.updated_by }}</td>
+</tr>
+{% endfor %}
+</tbody></table>
+{% else %}
+<div class="empty">Nenhuma regra própria ainda.{% if ctx.is_admin %} <a href="/admin/regras/nova">Criar a primeira</a>.{% endif %}</div>
+{% endif %}
+</div>
+
+<div class="section">Regras nativas do agente</div>
+<p class="lead small">Embutidas no agente (validadores de CPF/CNPJ, detector de credenciais, modelo de nomes). A detecção não muda pelo painel; a ação e a severidade podem ser ajustadas. Credenciais e segredos são sempre bloqueados.</p>
+<div class="glass">
+<table>
+<thead><tr><th>Dado</th><th>Como detecta</th><th>Ação e severidade</th></tr></thead>
+<tbody>
+{% for e in builtin %}
+<tr>
+  <td><b class="mono">{{ e.entity }}</b>{% if e.overridden %} <span class="pill warn">ajustada</span>{% endif %}</td>
+  <td class="small">{{ e.description }}</td>
+  <td>
+  {% if ctx.is_admin and e.entity not in ['API_KEY','ACCESS_TOKEN','PRIVATE_KEY','CONNECTION_STRING','SECRET'] %}
+  <form class="row nowrap" method="post" action="/admin/regras/nativas/{{ e.entity }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <select name="action" class="w-auto">{% for a in actions %}<option {{ 'selected' if a==e.action }}>{{ a }}</option>{% endfor %}</select>
+    <select name="severity" class="w-auto">{% for s in severities %}<option {{ 'selected' if s==e.severity }}>{{ s }}</option>{% endfor %}</select>
+    <button class="btn sm" type="submit">Salvar</button>
+  </form>
+  {% else %}
+  <span class="pill {{ e.action }}">{{ e.action }}</span> <span class="pill {{ e.severity|lower }}">{{ e.severity }}</span>
+  {% endif %}
+  </td>
+</tr>
+{% endfor %}
+</tbody></table>
+</div>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ rule.name if rule else 'Nova regra' }}{% endblock %}
+{% block content %}
+<a href="/admin/regras" class="small">← Regras</a>
+<h1>{{ rule.name if rule else 'Nova regra' }}</h1>
+<p class="lead">Descreva o dado com uma expressão regular ou uma lista de termos exatos. Teste com exemplos antes de salvar: o painel também mostra se a regra bloquearia frases comuns.</p>
+
+<div id="editor" data-rule='{{ rule_json }}' data-readonly="{{ 'false' if ctx.is_admin else 'true' }}"></div>
+<div class="grid2">
+  <div class="glass stack">
+    <div id="errors" hidden class="banner danger"></div>
+    <div class="grid2">
+      <div class="field"><label for="f-name">Nome</label><input id="f-name" type="text" maxlength="80" placeholder="Contratos internos"></div>
+      <div class="field"><label for="f-entity">Identificador <span class="hint">MAIÚSCULAS</span></label><input id="f-entity" class="mono" type="text" maxlength="32" placeholder="CONTRATO_INTERNO" {{ 'disabled' if rule }}></div>
+    </div>
+    <div class="field"><label for="f-desc">Descrição <span class="hint">para a equipe; não vai para o agente</span></label><input id="f-desc" type="text" maxlength="1000"></div>
+
+    <div class="field"><label>Expressões regulares <span class="hint">sem diferenciar maiúsculas; use (?-i:...) para diferenciar</span></label>
+      <div id="patterns"></div>
+      <button type="button" class="btn sm" id="add-pattern">+ Expressão</button>
+    </div>
+    <div class="field"><label for="f-terms">Termos exatos <span class="hint">um por linha (ex.: CONFIDENCIAL - USO INTERNO)</span></label><textarea id="f-terms" class="mono"></textarea></div>
+    <div class="field"><label for="f-context">Palavras de contexto <span class="hint">opcional; aumentam a confiança quando aparecem perto</span></label><input id="f-context" type="text" placeholder="contrato, aditivo"></div>
+
+    <div class="grid3">
+      <div class="field"><label for="f-action">Ação</label><select id="f-action">{% for a in actions %}<option>{{ a }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f-severity">Severidade</label><select id="f-severity">{% for s in severities %}<option>{{ s }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f-category">Categoria</label><select id="f-category">{% for c in categories %}<option value="{{ c }}">{{ {'SECRET':'Credencial/segredo','CORPORATE_CRITICAL':'Dado corporativo','PERSONAL':'Dado pessoal','OTHER':'Outro'}[c] }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label for="f-min">Confiança mínima</label><input id="f-min" type="number" min="0.1" max="1" step="0.05" value="0.5"></div>
+      <div class="field"><label>&nbsp;</label><label class="check"><input id="f-enabled" type="checkbox" checked> Regra ativa</label></div>
+    </div>
+    {% if ctx.is_admin %}
+    <div class="row"><button class="btn primary" id="save" type="button">Salvar rascunho</button><span class="small muted">Salvar não publica: as máquinas só recebem após "Publicar".</span></div>
+    {% endif %}
+  </div>
+
+  <div class="glass stack">
+    <h2>Testar</h2>
+    <div class="field"><label for="sample">Texto de exemplo</label><textarea id="sample" placeholder="Cole aqui uma mensagem que deveria ser bloqueada (sem dados reais)."></textarea></div>
+    <div><label>Trechos encontrados</label><div id="highlight" class="result muted">Digite um exemplo para ver o que a regra encontra.</div></div>
+    <div><label>Frases comuns que seriam bloqueadas <span class="hint" id="corpus-size"></span></label><div id="fp" class="small muted">—</div></div>
+  </div>
+</div>
+
+{% if rule and ctx.is_admin %}
+<div class="section">Zona de exclusão</div>
+<form method="post" action="/admin/regras/{{ rule.id }}/excluir" data-confirm="Excluir a regra {{ rule.name }}? Ela deixa de valer após a próxima publicação.">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn danger" type="submit">Excluir regra</button>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="/static/rule_editor.js"></script>{% endblock %}

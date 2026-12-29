@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Usuários{% endblock %}
+{% block content %}
+<h1>Usuários do painel</h1>
+<p class="lead">Administradores alteram regras, publicam e gerenciam agentes. Usuários "somente leitura" consultam a visão geral, os eventos e a API. Contas do AD aparecem aqui após o primeiro acesso; o papel delas vem dos grupos do AD.</p>
+{% if error %}<div class="banner danger">{{ error }}</div>{% endif %}
+{% if created %}
+<div class="glass stack">
+  <h2>Senha provisória de {{ created.username }}</h2>
+  <p class="small muted">Entregue por um canal seguro. Ela aparece só agora e precisa ser trocada no primeiro acesso.</p>
+  <div class="row"><div class="secret" id="temp-pw">{{ created.password }}</div><button class="btn sm" type="button" data-copy="temp-pw">Copiar</button></div>
+</div>
+{% endif %}
+<div class="glass mt16">
+<table>
+<thead><tr><th>Usuário</th><th>Origem</th><th>Papel</th><th>Situação</th><th>Último acesso</th><th></th></tr></thead>
+<tbody>
+{% for u in users %}
+<tr>
+  <td><b>{{ u.username }}</b>{% if u.display_name %}<div class="small muted">{{ u.display_name }}</div>{% endif %}{% if u.id == ctx.user.id %} <span class="small muted">(você)</span>{% endif %}</td>
+  <td>{% if u.auth_source == 'ad' %}<span class="pill">AD</span>{% else %}<span class="pill dark">Local</span>{% endif %}</td>
+  <td>{% if u.id != ctx.user.id and u.auth_source == 'local' %}
+    <form class="row nowrap" method="post" action="/admin/usuarios/{{ u.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="op" value="role">
+      <select name="role" class="w-auto" aria-label="Papel de {{ u.username }}"><option value="viewer" {{ 'selected' if u.role=='viewer' }}>Somente leitura</option><option value="admin" {{ 'selected' if u.role=='admin' }}>Administrador</option></select>
+      <button class="btn sm" type="submit">Salvar</button></form>
+    {% else %}{{ 'Administrador' if u.role=='admin' else 'Somente leitura' }}{% endif %}</td>
+  <td>{% if not u.active %}<span class="pill danger">Desativado</span>{% elif u.must_change_password %}<span class="pill warn">Aguardando 1º acesso</span>{% else %}<span class="pill ok">Ativo</span>{% endif %}</td>
+  <td class="small">{{ u.last_login|dt }}</td>
+  <td>{% if u.id != ctx.user.id %}<div class="row">
+    {% if u.auth_source == 'local' %}<form method="post" action="/admin/usuarios/{{ u.id }}" data-confirm="Gerar nova senha provisória para {{ u.username }}? As sessões abertas serão encerradas."><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="op" value="reset"><button class="btn sm" type="submit">Nova senha</button></form>{% endif %}
+    {% if u.active %}<form method="post" action="/admin/usuarios/{{ u.id }}" data-confirm="Desativar {{ u.username }}? Sessões e tokens de API dele serão encerrados."><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="op" value="deactivate"><button class="btn sm danger" type="submit">Desativar</button></form>
+    {% else %}<form method="post" action="/admin/usuarios/{{ u.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="op" value="activate"><button class="btn sm" type="submit">Reativar</button></form>{% endif %}
+  </div>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody></table>
+</div>
+<div class="section">Nova conta local (emergência)</div>
+<form class="glass row" method="post" action="/admin/usuarios">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div><label for="nu">Nome de usuário</label><input id="nu" type="text" name="username" required minlength="3" maxlength="64" placeholder="ex.: maria.souza"></div>
+  <div><label for="nr">Papel</label><select id="nr" name="role" class="w-auto"><option value="viewer">Somente leitura</option><option value="admin">Administrador</option></select></div>
+  <div><label>&nbsp;</label><button class="btn primary" type="submit">Criar usuário</button></div>
+</form>
+<p class="note">Contas locais servem para emergência (AD fora do ar) e para o primeiro acesso. O usuário recebe uma senha provisória e escolhe a própria no primeiro acesso. Para o dia a dia, use contas do AD nos grupos configurados no servidor.</p>
+{% endblock %}

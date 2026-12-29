@@ -1,0 +1,623 @@
+{
+  "generated_from": "agent 0.1.6",
+  "entities": [
+    {
+      "entity": "ACCESS_TOKEN",
+      "description": "JWT e cabeçalho Bearer.",
+      "default": {
+        "action": "BLOCK",
+        "category": "SECRET",
+        "severity": "HIGH",
+        "min_score": 0.5,
+        "label": "ACCESS_TOKEN"
+      },
+      "recognizers": [
+        "AccessTokenRecognizer"
+      ]
+    },
+    {
+      "entity": "API_KEY",
+      "description": "Chaves de API com prefixo conhecido (AWS, GitHub, OpenAI/Anthropic, Google, Slack, Stripe).",
+      "default": {
+        "action": "BLOCK",
+        "category": "SECRET",
+        "severity": "HIGH",
+        "min_score": 0.5,
+        "label": "API_KEY"
+      },
+      "recognizers": [
+        "ApiKeyRecognizer"
+      ]
+    },
+    {
+      "entity": "BR_ADDRESS",
+      "description": "Logradouro + número (Rua, Av., Travessa...).",
+      "default": {
+        "action": "SANITIZE",
+        "category": "PERSONAL",
+        "severity": "LOW",
+        "min_score": 0.5,
+        "label": "ADDRESS"
+      },
+      "recognizers": [
+        "BrAddressRecognizer"
+      ]
+    },
+    {
+      "entity": "BR_BANK_ACCOUNT",
+      "description": "Agência e conta bancária.",
+      "default": {
+        "action": "BLOCK",
+        "category": "PERSONAL",
+        "severity": "MEDIUM",
+        "min_score": 0.5,
+        "label": "BANK_ACCOUNT"
+      },
+      "recognizers": [
+        "BrBankAccountRecognizer"
+      ]
+    },
+    {
+      "entity": "BR_CEP",
+      "description": "CEP no formato 00000-000 (precisa de contexto como 'CEP').",
+      "default": {
+        "action": "SANITIZE",
+        "category": "PERSONAL",
+        "severity": "LOW",
+        "min_score": 0.6,
+        "label": "CEP"
+      },
+      "recognizers": [
+        "BrCepRecognizer"
+      ]
+    },
+    {
+      "entity": "BR_PHONE",
+      "description": "Telefone brasileiro com DDD válido (fixo ou celular).",
+      "default": {
+        "action": "SANITIZE",
+        "category": "PERSONAL",
+        "severity": "LOW",
+        "min_score": 0.5,
+        "label": "PHONE"
+      },
+      "recognizers": [
+        "BrPhoneRecognizer"
+      ]
+    },
+    {
+      "entity": "CNPJ",
+      "description": "CNPJ numérico e alfanumérico (IN RFB 2.229/2024), com dígitos verificadores.",
+      "default": {
+        "action": "SANITIZE",
+        "category": "PERSONAL",
+        "severity": "LOW",
+        "min_score": 0.5,
+        "label": "CNPJ"
+      },
+      "recognizers": [
+        "BrCnpjRecognizer"
+      ]
+    },
+    {
+      "entity": "CONNECTION_STRING",
+      "description": "URL com usuário:senha, string ADO com Password=, AccountKey do Azure.",
+      "default": {
+        "action": "BLOCK",
+        "category": "SECRET",
+        "severity": "HIGH",
+        "min_score": 0.5,
+        "label": "CONNECTION_STRING"
+      },
+      "recognizers": [
+        "ConnectionStringRecognizer"
+      ]
+    },
+    {
+      "entity": "CPF",
+      "description": "CPF com ou sem máscara; só conta se os dígitos verificadores forem válidos.",
+      "default": {
+        "action": "SANITIZE",
+        "category": "PERSONAL",
+        "severity": "LOW",
+        "min_score": 0.5,
+        "label": "CPF"
+      },
+      "recognizers": [
+        "BrCpfRecognizer"
+      ]
+    },
+    {
+      "entity": "CREDIT_CARD",
+      "description": "Cartão de crédito (validação de Luhn).",
+      "default": {
+        "action": "BLOCK",
+        "category": "PERSONAL",
+        "severity": "MEDIUM",
+        "min_score": 0.5,
+        "label": "CARD"
+      },
+      "recognizers": [
+        "CreditCardRecognizer"
+      ]
+    },
+    {
+      "entity": "EMAIL_ADDRESS",
+      "description": "E-mail (domínio validado sem acesso à internet).",
+      "default": {
+        "action": "SANITIZE",
+        "category": "PERSONAL",
+        "severity": "LOW",
+        "min_score": 0.5,
+        "label": "EMAIL"
+      },
+      "recognizers": [
+        "OfflineEmailRecognizer"
+      ]
+    },
+    {
+      "entity": "HIGH_ENTROPY_STRING",
+      "description": "Sequência aleatória longa com cara de chave (sem prefixo conhecido).",
+      "default": {
+        "action": "REVIEW",
+        "category": "SECRET",
+        "severity": "MEDIUM",
+        "min_score": 0.5,
+        "label": "KEY"
+      },
+      "recognizers": [
+        "SecretHeuristicRecognizer"
+      ]
+    },
+    {
+      "entity": "LOCATION",
+      "description": "Cidade/estado (modelo de linguagem). Apenas informativo.",
+      "default": {
+        "action": "ALLOW",
+        "category": "PERSONAL",
+        "severity": "LOW",
+        "min_score": 0.8,
+        "label": "LOCATION"
+      },
+      "recognizers": [
+        "SpacyRecognizer"
+      ]
+    },
+    {
+      "entity": "PASSWORD_CANDIDATE",
+      "description": "Palavra solta com maiúscula, minúscula, dígito e símbolo (sem palavra-chave).",
+      "default": {
+        "action": "REVIEW",
+        "category": "SECRET",
+        "severity": "MEDIUM",
+        "min_score": 0.5,
+        "label": "PASSWORD"
+      },
+      "recognizers": [
+        "SecretHeuristicRecognizer"
+      ]
+    },
+    {
+      "entity": "PERSON",
+      "description": "Nome de pessoa (modelo de linguagem pt-BR, com filtro de ruído).",
+      "default": {
+        "action": "SANITIZE",
+        "category": "PERSONAL",
+        "severity": "LOW",
+        "min_score": 0.8,
+        "label": "PERSON"
+      },
+      "recognizers": [
+        "SpacyRecognizer"
+      ]
+    },
+    {
+      "entity": "PRIVATE_KEY",
+      "description": "Bloco de chave privada PEM.",
+      "default": {
+        "action": "BLOCK",
+        "category": "SECRET",
+        "severity": "HIGH",
+        "min_score": 0.5,
+        "label": "PRIVATE_KEY"
+      },
+      "recognizers": [
+        "PrivateKeyRecognizer"
+      ]
+    },
+    {
+      "entity": "SECRET",
+      "description": "Palavra-chave + valor em qualquer frase; .env, JSON, XML, linha de comando, URL, Basic; prefixos GitLab, Hugging Face, SendGrid, Azure, npm, PGP...",
+      "default": {
+        "action": "BLOCK",
+        "category": "SECRET",
+        "severity": "HIGH",
+        "min_score": 0.5,
+        "label": "SECRET"
+      },
+      "recognizers": [
+        "SecretHeuristicRecognizer"
+      ]
+    }
+  ],
+  "recognizers": [
+    {
+      "recognizer": "BrCpfRecognizer",
+      "entities": [
+        "CPF"
+      ],
+      "kind": "validated_pattern",
+      "patterns": [
+        {
+          "name": "cpf_formatado",
+          "regex": "(?<![\\w.\\-/])\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}(?![\\w\\-/])",
+          "score": 0.6
+        },
+        {
+          "name": "cpf_numerico",
+          "regex": "(?<![\\w.\\-/])\\d{11}(?![\\w\\-/])",
+          "score": 0.3
+        }
+      ]
+    },
+    {
+      "recognizer": "BrCnpjRecognizer",
+      "entities": [
+        "CNPJ"
+      ],
+      "kind": "validated_pattern",
+      "patterns": [
+        {
+          "name": "cnpj_formatado",
+          "regex": "(?<![\\w.\\-/])(?-i:[0-9A-Z]{2}\\.[0-9A-Z]{3}\\.[0-9A-Z]{3}/[0-9A-Z]{4}-\\d{2})(?![\\w\\-/])",
+          "score": 0.6
+        },
+        {
+          "name": "cnpj_numerico",
+          "regex": "(?<![\\w.\\-/])\\d{14}(?![\\w\\-/])",
+          "score": 0.3
+        }
+      ]
+    },
+    {
+      "recognizer": "BrPhoneRecognizer",
+      "entities": [
+        "BR_PHONE"
+      ],
+      "kind": "validated_pattern",
+      "patterns": [
+        {
+          "name": "telefone_br",
+          "regex": "(?<![\\w\\-/.])(?:\\+?55[\\s.\\-]?)?(?:\\(0?\\d{2}\\)|0?\\d{2})[\\s.\\-]?(?:9[\\s.]?)?\\d{4}[\\s.\\-]?\\d{4}(?![\\w\\-/])",
+          "score": 0.4
+        }
+      ]
+    },
+    {
+      "recognizer": "BrCepRecognizer",
+      "entities": [
+        "BR_CEP"
+      ],
+      "kind": "pattern",
+      "patterns": [
+        {
+          "name": "cep",
+          "regex": "(?<![\\w\\-/.])\\d{5}-\\d{3}(?![\\w\\-/])",
+          "score": 0.4
+        }
+      ]
+    },
+    {
+      "recognizer": "BrAddressRecognizer",
+      "entities": [
+        "BR_ADDRESS"
+      ],
+      "kind": "pattern",
+      "patterns": [
+        {
+          "name": "logradouro_numero",
+          "regex": "\\b(?:rua|r\\.|avenida|av\\.|travessa|tv\\.|alameda|al\\.|rodovia|estrada|praça|praca|largo)\\s+[^\\n,;]{2,60}?,?\\s*(?:n[º°o.]?\\s*)?\\d{1,5}\\b",
+          "score": 0.6
+        }
+      ]
+    },
+    {
+      "recognizer": "BrBankAccountRecognizer",
+      "entities": [
+        "BR_BANK_ACCOUNT"
+      ],
+      "kind": "pattern",
+      "patterns": [
+        {
+          "name": "agencia_conta",
+          "regex": "\\bag(?:[eê]ncia|\\.)?\\s*:?\\s*\\d{3,5}(?:-[\\dxX])?[\\s,;/]+(?:c/?c|conta(?:\\s+corrente|\\s+poupan[cç]a)?)\\s*:?\\s*\\d{3,12}-?[\\dxX]\\b",
+          "score": 0.7
+        }
+      ]
+    },
+    {
+      "recognizer": "OfflineEmailRecognizer",
+      "entities": [
+        "EMAIL_ADDRESS"
+      ],
+      "kind": "validated_pattern",
+      "patterns": [
+        {
+          "name": "Email (Medium)",
+          "regex": "\\b((([!#$%&'*+\\-/=?^_`{|}~\\w])|([!#$%&'*+\\-/=?^_`{|}~\\w][!#$%&'*+\\-/=?^_`{|}~\\.\\w]{0,}[!#$%&'*+\\-/=?^_`{|}~\\w]))[@]\\w+(?:-+\\w+)*(?:\\.\\w+(?:-+\\w+)*)+)\\b",
+          "score": 0.5
+        }
+      ]
+    },
+    {
+      "recognizer": "CreditCardRecognizer",
+      "entities": [
+        "CREDIT_CARD"
+      ],
+      "kind": "validated_pattern",
+      "patterns": [
+        {
+          "name": "All Credit Cards (weak)",
+          "regex": "\\b(?!1\\d{12}(?!\\d))((4\\d{3})|(5[0-5]\\d{2})|(6\\d{3})|(1\\d{3})|(3\\d{3}))[- ]?(\\d{3,4})[- ]?(\\d{3,4})[- ]?(\\d{3,5})\\b",
+          "score": 0.3
+        }
+      ]
+    },
+    {
+      "recognizer": "SpacyRecognizer",
+      "entities": [
+        "PERSON",
+        "LOCATION"
+      ],
+      "kind": "nlp",
+      "patterns": []
+    },
+    {
+      "recognizer": "ApiKeyRecognizer",
+      "entities": [
+        "API_KEY"
+      ],
+      "kind": "pattern",
+      "patterns": [
+        {
+          "name": "aws_access_key",
+          "regex": "(?-i:\\b(?:AKIA|ASIA)[0-9A-Z]{16}\\b)",
+          "score": 0.9
+        },
+        {
+          "name": "github_token",
+          "regex": "(?-i:\\bgh[pousr]_[A-Za-z0-9]{36,255}\\b)",
+          "score": 0.95
+        },
+        {
+          "name": "github_pat",
+          "regex": "(?-i:\\bgithub_pat_[A-Za-z0-9_]{50,}\\b)",
+          "score": 0.95
+        },
+        {
+          "name": "openai_anthropic_key",
+          "regex": "(?-i:\\bsk-(?:ant-|proj-|svcacct-|admin-)?[A-Za-z0-9_\\-]{20,})",
+          "score": 0.9
+        },
+        {
+          "name": "google_api_key",
+          "regex": "(?-i:\\bAIza[0-9A-Za-z_\\-]{35}\\b)",
+          "score": 0.9
+        },
+        {
+          "name": "slack_token",
+          "regex": "(?-i:\\bxox[abprs]-[A-Za-z0-9\\-]{10,})",
+          "score": 0.9
+        },
+        {
+          "name": "stripe_key",
+          "regex": "(?-i:\\b[rs]k_live_[A-Za-z0-9]{16,}\\b)",
+          "score": 0.95
+        }
+      ]
+    },
+    {
+      "recognizer": "AccessTokenRecognizer",
+      "entities": [
+        "ACCESS_TOKEN"
+      ],
+      "kind": "pattern",
+      "patterns": [
+        {
+          "name": "jwt",
+          "regex": "(?-i:\\beyJ[A-Za-z0-9_\\-]{8,}\\.eyJ[A-Za-z0-9_\\-]{8,}\\.[A-Za-z0-9_\\-]{8,})",
+          "score": 0.9
+        },
+        {
+          "name": "bearer",
+          "regex": "\\bbearer\\s+[A-Za-z0-9\\-._~+/]{20,}=*",
+          "score": 0.85
+        }
+      ]
+    },
+    {
+      "recognizer": "PrivateKeyRecognizer",
+      "entities": [
+        "PRIVATE_KEY"
+      ],
+      "kind": "pattern",
+      "patterns": [
+        {
+          "name": "pem_private_key",
+          "regex": "-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----",
+          "score": 1.0
+        }
+      ]
+    },
+    {
+      "recognizer": "ConnectionStringRecognizer",
+      "entities": [
+        "CONNECTION_STRING"
+      ],
+      "kind": "pattern",
+      "patterns": [
+        {
+          "name": "url_com_credencial",
+          "regex": "\\b[a-z][a-z0-9+.\\-]{1,20}://[^\\s:/@]+:[^\\s@/]+@[^\\s/]+",
+          "score": 0.9
+        },
+        {
+          "name": "ado_com_senha",
+          "regex": "\\b(?:server|data source|host)\\s*=[^;\\n]+;[^\\n]*?\\b(?:password|pwd)\\s*=\\s*[^;\\s]+",
+          "score": 0.9
+        },
+        {
+          "name": "azure_account_key",
+          "regex": "\\bAccountKey\\s*=\\s*[A-Za-z0-9+/=]{40,}",
+          "score": 0.95
+        }
+      ]
+    },
+    {
+      "recognizer": "SecretHeuristicRecognizer",
+      "entities": [
+        "SECRET",
+        "PASSWORD_CANDIDATE",
+        "HIGH_ENTROPY_STRING"
+      ],
+      "kind": "heuristic",
+      "patterns": [
+        {
+          "name": "env_assignment",
+          "regex": "(?:^|[\\s;:])(?:export\\s+|set\\s+)?(?P<name>[\\w.-]*(?:pass(?:word|wd)?|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|credentials?|credenciais|credencial|auth|senha|segredo|chave|key|api)[\\w.-]*)\\s*=\\s*[\\\"']?(?P<v>[^\\s\\\"';,]+)",
+          "score": 0.85
+        },
+        {
+          "name": "colon_quoted",
+          "regex": "(?:^|[\\s,{])(?P<name>[\\w.-]*(?:pass(?:word|wd)?|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|credentials?|credenciais|credencial|auth|senha|segredo|chave|key|api)[\\w.-]*)\\s*:\\s*[\\\"'](?P<v>[^\\\"'\\s]+)[\\\"']",
+          "score": 0.85
+        },
+        {
+          "name": "json_field",
+          "regex": "[\\\"'](?P<name>[\\w.-]*(?:pass(?:word|wd)?|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|credentials?|credenciais|credencial|auth|senha|segredo|chave|key|api)[\\w.-]*)[\\\"']\\s*:\\s*[\\\"'](?P<v>[^\\\"']+)[\\\"']",
+          "score": 0.85
+        },
+        {
+          "name": "xml_field",
+          "regex": "<(?P<tag>[\\w.-]*(?:pass(?:word|wd)?|pwd|secret|token|api[_-]?key|apikey|access[_-]?key|private[_-]?key|credentials?|credenciais|credencial|auth|senha|segredo|chave|key|api)[\\w.-]*)>(?P<v>[^<]+)</(?P=tag)>",
+          "score": 0.85
+        },
+        {
+          "name": "cli_mysql_p",
+          "regex": "\\b(?:mysql|mysqldump|mariadb)\\b[^\\n]*?\\s-p(?P<v>[^\\s-][^\\s]{2,})",
+          "score": 0.85
+        },
+        {
+          "name": "cli_password_flag",
+          "regex": "(?:^|\\s)--?(?:password|passwd|pass|pwd|token|secret)(?:=|\\s+)(?P<v>[^\\s-][^\\s]*)",
+          "score": 0.85
+        },
+        {
+          "name": "cli_net_user",
+          "regex": "\\bnet\\s+user\\s+\\S+\\s+(?P<v>[^\\s/*][^\\s]{3,})",
+          "score": 0.85
+        },
+        {
+          "name": "cli_user_pass",
+          "regex": "(?:^|\\s)(?:-u|--user)\\s+[^\\s:]+:(?P<v>[^\\s]{3,})",
+          "score": 0.85
+        },
+        {
+          "name": "url_param",
+          "regex": "[?&](?:password|passwd|pwd|pass|senha|token|access_token|api_?key|apikey|key|secret|sig|signature|client_secret)=(?P<v>[^&\\s#]{6,})",
+          "score": 0.85
+        },
+        {
+          "name": "http_basic",
+          "regex": "\\bAuthorization\\s*:\\s*Basic\\s+(?P<v>[A-Za-z0-9+/]{8,}={0,2})",
+          "score": 0.85
+        },
+        {
+          "name": "gitlab_pat",
+          "regex": "(?-i:\\bglpat-[A-Za-z0-9_\\-]{20,})",
+          "score": 0.9
+        },
+        {
+          "name": "huggingface",
+          "regex": "(?-i:\\bhf_[A-Za-z0-9]{30,})",
+          "score": 0.9
+        },
+        {
+          "name": "sendgrid",
+          "regex": "(?-i:\\bSG\\.[A-Za-z0-9_\\-]{16,32}\\.[A-Za-z0-9_\\-]{20,64})",
+          "score": 0.9
+        },
+        {
+          "name": "google_oauth",
+          "regex": "(?-i:\\bya29\\.[A-Za-z0-9_\\-]{20,}|\\bGOCSPX-[A-Za-z0-9_\\-]{20,})",
+          "score": 0.9
+        },
+        {
+          "name": "azure_client_secret",
+          "regex": "(?-i:(?<![\\w~.-])[A-Za-z0-9_~.\\-]{3}\\dQ~[A-Za-z0-9_~.\\-]{31,34}(?![\\w~.-]))",
+          "score": 0.9
+        },
+        {
+          "name": "npm_token",
+          "regex": "(?-i:\\bnpm_[A-Za-z0-9]{36}\\b)",
+          "score": 0.9
+        },
+        {
+          "name": "shopify",
+          "regex": "(?-i:\\bshp(?:at|ss|ca|pa)_[a-fA-F0-9]{32}\\b)",
+          "score": 0.9
+        },
+        {
+          "name": "digitalocean",
+          "regex": "(?-i:\\bdo[por]_v1_[a-f0-9]{64}\\b)",
+          "score": 0.9
+        },
+        {
+          "name": "atlassian",
+          "regex": "(?-i:\\bATATT[A-Za-z0-9_\\-=]{30,})",
+          "score": 0.9
+        },
+        {
+          "name": "telegram_bot",
+          "regex": "(?<!\\d)\\d{8,10}:AA[A-Za-z0-9_\\-]{30,}",
+          "score": 0.9
+        },
+        {
+          "name": "slack_webhook",
+          "regex": "hooks\\.slack\\.com/services/T[A-Z0-9]+/B[A-Z0-9]+/[A-Za-z0-9]+",
+          "score": 0.9
+        },
+        {
+          "name": "discord_webhook",
+          "regex": "discord(?:app)?\\.com/api/webhooks/\\d+/[A-Za-z0-9_\\-]+",
+          "score": 0.9
+        },
+        {
+          "name": "pgp_private",
+          "regex": "-----BEGIN PGP PRIVATE KEY BLOCK-----",
+          "score": 0.9
+        },
+        {
+          "name": "putty_key",
+          "regex": "PuTTY-User-Key-File-\\d",
+          "score": 0.9
+        },
+        {
+          "name": "mailgun",
+          "regex": "(?-i:\\bkey-[0-9a-z]{32}\\b)",
+          "score": 0.9
+        },
+        {
+          "name": "twilio_api_key",
+          "regex": "(?-i:\\bSK[0-9a-fA-F]{32}\\b)",
+          "score": 0.9
+        },
+        {
+          "name": "datadog_like_env",
+          "regex": "(?-i:\\b(?:DD|DATADOG)_(?:API|APP)_KEY\\s*[=:]\\s*[\\\"']?(?P<v>[0-9a-f]{32,40}))",
+          "score": 0.85
+        }
+      ]
+    }
+  ]
+}

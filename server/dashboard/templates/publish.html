@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Publicar{% endblock %}
+{% block content %}
+<a href="/admin/regras" class="small">← Regras</a>
+<h1>Revisar e publicar</h1>
+<p class="lead">A publicação gera uma nova versão assinada. Agentes conectados ao servidor aplicam em até 5 minutos, sem reiniciar. Para máquinas sem acesso ao servidor, use o arquivo da página GPO.</p>
+{% if not pending %}
+<div class="banner">Nada a publicar: o rascunho é igual à versão vigente{% if diff.current %} ({{ diff.current.version }}){% endif %}.</div>
+{% else %}
+<div class="grid2">
+  <div class="glass stack">
+    <h2>O que muda</h2>
+    {% if diff.added %}<div><b>Regras novas</b><div class="row">{% for e in diff.added %}<span class="pill ok mono">{{ e }}</span>{% endfor %}</div></div>{% endif %}
+    {% if diff.changed %}<div><b>Regras alteradas</b><div class="row">{% for e in diff.changed %}<span class="pill warn mono">{{ e }}</span>{% endfor %}</div></div>{% endif %}
+    {% if diff.removed %}<div><b>Regras removidas ou desativadas</b><div class="row">{% for e in diff.removed %}<span class="pill danger mono">{{ e }}</span>{% endfor %}</div></div>{% endif %}
+    {% if diff.catalog.dest_added %}<div><b>Destinos de IA protegidos (novos)</b><div class="row">{% for e in diff.catalog.dest_added %}<span class="pill ok mono">{{ e }}</span>{% endfor %}</div></div>{% endif %}
+    {% if diff.catalog.dest_removed %}<div><b>Destinos de IA retirados</b><div class="row">{% for e in diff.catalog.dest_removed %}<span class="pill danger mono">{{ e }}</span>{% endfor %}</div></div>{% endif %}
+    {% if diff.catalog.tools_changed %}<div><b>Inventário: ferramentas alteradas</b><div class="row">{% for e in diff.catalog.tools_changed %}<span class="pill warn mono">{{ e }}</span>{% endfor %}</div></div>{% endif %}
+    {% if diff.actions %}<div><b>Ações de regras nativas</b><div class="row">{% for e in diff.actions %}<span class="pill warn mono">{{ e }}</span>{% endfor %}</div></div>{% endif %}
+  </div>
+  <form class="glass stack" method="post" action="/admin/publicar" data-confirm="Publicar agora para todas as máquinas?">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="field"><label for="c">Descrição da mudança <span class="hint">fica no histórico e na auditoria</span></label>
+      <input id="c" type="text" name="comment" maxlength="500" required placeholder="Ex.: bloqueio de códigos de contrato CTR-"></div>
+    <button class="btn primary" type="submit">Publicar para todas as máquinas</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

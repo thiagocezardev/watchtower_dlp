@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf }}">
+<title>{% block title %}AI-DLP{% endblock %} · AI-DLP</title>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<div class="bg" aria-hidden="true"><span class="c1"></span><span class="sq"></span><span class="ring"></span><span class="tri"></span><span class="dot"></span><span class="mini"></span><span class="grid"></span></div>
+{% if ctx %}
+<div class="shell">
+  <nav class="nav">
+    <div class="brand"><span class="mark"><i></i><i></i></span>AI-DLP</div>
+    <a href="/admin" class="{{ 'on' if active=='visao' }}">Visão geral</a>
+    <a href="/admin/eventos" class="{{ 'on' if active=='eventos' }}">Eventos</a>
+    <a href="/admin/regras" class="{{ 'on' if active=='regras' }}">Regras de bloqueio</a>
+    <a href="/admin/treinamento" class="{{ 'on' if active=='treinamento' }}">Treinamento (IA)</a>
+    <a href="/admin/destinos" class="{{ 'on' if active=='destinos' }}">Destinos de IA</a>
+    <a href="/admin/versoes" class="{{ 'on' if active=='versoes' }}">Publicações</a>
+    <a href="/admin/agentes" class="{{ 'on' if active=='agentes' }}">Agentes</a>
+    <a href="/admin/gpo" class="{{ 'on' if active=='gpo' }}">GPO e distribuição</a>
+    {% if ctx.is_admin %}
+    <a href="/admin/inscricao" class="{{ 'on' if active=='inscricao' }}">Tokens de inscrição</a>
+    <a href="/admin/usuarios" class="{{ 'on' if active=='usuarios' }}">Usuários</a>
+    <a href="/admin/auditoria" class="{{ 'on' if active=='auditoria' }}">Auditoria</a>
+    {% endif %}
+    <a href="/admin/conta" class="{{ 'on' if active=='conta' }}">Minha conta</a>
+    <div class="who"><b>{{ ctx.user.username }}</b>{{ 'Administrador' if ctx.is_admin else 'Somente leitura' }}
+      <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm" type="submit">Sair</button></form>
+    </div>
+  </nav>
+  <main>{% block content %}{% endblock %}</main>
+</div>
+{% else %}
+{% block bare %}{% endblock %}
+{% endif %}
+<script src="/static/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Destinos de IA{% endblock %}
+{% block content %}
+<div class="row"><div><h1>Destinos de IA</h1>
+<p class="lead">Sites, APIs e ferramentas de IA por onde dados podem sair, e o que a empresa faz com cada um. Só os <b>aprovados</b> valem; a proteção e o inventário chegam às máquinas depois de publicar.</p></div>
+{% if ctx.is_admin %}<a class="btn primary right" href="/admin/destinos/novo">Novo destino</a>{% endif %}</div>
+{% if error %}<div class="banner danger">{{ error }}</div>{% endif %}
+{% if ok %}<div class="banner">{{ ok }}</div>{% endif %}
+{% if pending %}<div class="banner warn"><span>Há alterações ainda não publicadas.</span>{% if ctx.is_admin %}<a class="btn sm dark" href="/admin/publicar">Revisar e publicar</a>{% endif %}</div>{% endif %}
+
+<div class="glass mt16">
+<table>
+<thead><tr><th>Destino</th><th>Tipo</th><th>Domínios / API</th><th>Tratamento</th><th>Situação</th><th>Cobertura</th><th></th></tr></thead>
+<tbody>
+{% for d in rows %}
+<tr>
+  <td><a href="/admin/destinos/{{ d.id }}"><b>{{ d.name }}</b></a><div class="small muted">{{ d.vendor }} · <span class="mono">{{ d.key }}</span>{% if d.source == 'sugestao' %} · sugestão inicial{% elif d.source == 'importacao' %} · importado{% endif %}</div></td>
+  <td class="small">{{ DEST_LABELS.kind[d.kind] }}</td>
+  <td class="small mono">{{ ((d.domains or []) + (d.api_hosts or []))|join(', ')|truncate(70) or '—' }}</td>
+  <td><span class="pill {{ 'BLOCK' if d.treatment == 'block' else ('ok' if d.treatment in ('protect','hook') else '') }}">{{ DEST_LABELS.treatment[d.treatment] }}</span></td>
+  <td>{% if d.status == 'approved' %}<span class="pill ok">Aprovado</span>{% elif d.status == 'rejected' %}<span class="pill">Rejeitado</span>{% else %}<span class="pill warn">Proposto</span>{% endif %}</td>
+  <td class="small">{% set cov = dest_coverage(d) %}{% if cov in ('sem adaptador', 'sem hook') %}<span class="pill danger">{{ cov }}</span>{% else %}{{ cov }}{% endif %}</td>
+  <td>{% if ctx.is_admin %}<div class="row nowrap">
+    {% if d.status != 'approved' %}<form method="post" action="/admin/destinos/{{ d.id }}/situacao"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="approved"><button class="btn sm" type="submit">Aprovar</button></form>{% endif %}
+    {% if d.status != 'rejected' %}<form method="post" action="/admin/destinos/{{ d.id }}/situacao"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="status" value="rejected"><button class="btn sm" type="submit">Rejeitar</button></form>{% endif %}
+  </div>{% endif %}</td>
+</tr>
+{% else %}<tr><td colspan="7" class="empty">Nenhum destino.</td></tr>{% endfor %}
+</tbody></table>
+<p class="note">"Sem adaptador": a extensão ainda não sabe interceptar o site, então "proteger" não tem efeito; bloqueie ou monitore até haver adaptador. "Sem hook": a ferramenta ainda não tem integração (hoje só o Claude Code).</p>
+</div>
+
+<div class="section">Mapear com IA</div>
+<div class="grid2">
+  <div class="glass stack">
+    <p class="sm-title">1. Exportar o catálogo</p>
+    <p class="small muted">O .md leva instruções para a IA, o catálogo atual, os domínios vistos na rede ainda não classificados e as ferramentas encontradas nas máquinas. Nenhum dado de pessoas.</p>
+    <div><a class="btn primary" href="/admin/destinos/exportar/catalogo.md">Baixar .md</a></div>
+  </div>
+  <div class="glass stack">
+    <p class="sm-title">2. Importar o .md devolvido</p>
+    {% if ctx.is_admin %}
+    <form method="post" action="/admin/destinos/importar" enctype="multipart/form-data" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="file" name="file" accept=".md,text/markdown,text/plain" aria-label="Arquivo .md">
+      <details><summary class="small">ou colar o conteúdo</summary><textarea name="md" rows="6"></textarea></details>
+      <div><button class="btn" type="submit">Analisar arquivo</button></div>
+    </form>
+    <p class="small muted">Destinos novos entram como <b>propostos</b>; nada é aprovado nem apagado pela importação.</p>
+    {% else %}<p class="small muted">Somente administradores importam.</p>{% endif %}
+  </div>
+</div>
+
+<div class="section">O que existe nas máquinas</div>
+<div class="glass">
+{% if inventory %}
+<table><thead><tr><th>Ferramenta</th><th>Máquinas</th><th>Com proteção</th><th>Sem proteção</th></tr></thead><tbody>
+{% for e in inventory %}<tr><td><b>{{ e.name }}</b> <span class="small mono muted">{{ e.key }}</span></td><td class="num">{{ e.machines }}</td><td class="num">{{ e.protected }}</td>
+<td class="small">{% if e.machines - e.protected %}<span class="pill warn">{{ e.machines - e.protected }}</span> {{ e.unprotected_hosts[:5]|join(', ') }}{% if e.unprotected_hosts|length > 5 %}…{% endif %}{% else %}—{% endif %}</td></tr>{% endfor %}
+</tbody></table>
+{% else %}<p class="nothing">Nenhum agente informou ferramentas ainda (o inventário vai no heartbeat, a cada minuto).</p>{% endif %}
+</div>
+
+<div class="section">Domínios vistos na rede</div>
+<div class="grid2">
+  <div class="glass stack">
+    <p class="small muted">Importe a lista de domínios acessados exportada do firewall/proxy/DNS (CSV: <span class="mono">domínio,acessos</span>; uma linha por domínio). Só o agregado é guardado, sem usuário nem máquina. Os que não estão no catálogo vão para o .md, para a IA classificar.</p>
+    {% if ctx.is_admin %}
+    <form method="post" action="/admin/destinos/observacoes" enctype="multipart/form-data" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <div><label for="os">Origem</label><input id="os" type="text" name="source" maxlength="64" placeholder="ex.: mikrotik-dns-dezembro"></div>
+      <input type="file" name="file" accept=".csv,.txt,text/csv,text/plain" aria-label="Arquivo de domínios">
+      <div><button class="btn" type="submit">Importar domínios</button></div>
+    </form>
+    {% endif %}
+  </div>
+  <div class="glass">
+    <p class="sm-title">Não classificados ({{ observations }} domínio(s) importado(s))</p>
+    {% if unclassified %}<table class="small"><tbody>{% for h, n in unclassified %}<tr><td class="mono">{{ h }}</td><td class="num">{{ n|n }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="nothing">Nada pendente.</p>{% endif %}
+  </div>
+</div>
+
+<div class="section">Bloqueio fora do navegador protegido</div>
+<div class="glass stack">
+  <p class="small">{{ blocked|length }} domínio(s) aprovados para bloqueio{% if blocked %}: <span class="mono">{{ blocked[:12]|map('first')|join(', ') }}{% if blocked|length > 12 %}…{% endif %}</span>{% endif %}.</p>
+  <div class="row">
+    <a class="btn" href="/admin/destinos/exportar/edge-urlblocklist.reg">Microsoft Edge (.reg / GPO)</a>
+    <a class="btn" href="/admin/destinos/exportar/mikrotik.rsc">MikroTik (script de DNS)</a>
+    <a class="btn" href="/admin/destinos/exportar/bloqueio.txt">Lista simples (.txt)</a>
+  </div>
+  <p class="note">Bloqueio por DNS é contornado por DNS criptografado no navegador (desative por política: <span class="mono">DnsOverHttpsMode=off</span> no Edge) e por VPN com saída própria. A política do Edge vale só para o Edge; outros navegadores precisam da política equivalente ou de bloqueio na rede.</p>
+</div>
+{% endblock %}

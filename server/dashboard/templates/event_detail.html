@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Evento{% endblock %}
+{% block content %}
+<p class="small"><a href="/admin/eventos">← Eventos</a></p>
+<h1>{{ EVENT_TYPE_LABELS.get(e.event_type, e.event_type) }} · {{ APP_LABELS.get(e.application, e.application) }}</h1>
+<p class="lead">Recebido em {{ e.received_at|dt }}. O servidor guarda só estes metadados; o texto ou arquivo não sai da máquina.</p>
+<div class="glass">
+<dl class="dl">
+  <dt>Decisão</dt><dd><span class="pill {{ e.decision }}">{{ DECISION_LABELS.get(e.decision, e.decision) }}</span> <span class="small muted mono">{{ e.reason }}</span></dd>
+  <dt>Severidade</dt><dd><span class="pill {{ e.severity }}">{{ SEVERITY_LABELS.get(e.severity, e.severity) }}</span></dd>
+  <dt>Detectado</dt><dd>{% for x in e.entities %}<span class="pill">{{ ENTITY_LABELS.get(x.type, x.type) }}{% if x.count > 1 %} ×{{ x.count }}{% endif %}</span> <span class="small muted mono">{{ x.type }}</span><br>{% else %}<span class="muted">Nenhum tipo de dado (evento operacional).</span>{% endfor %}</dd>
+  <dt>Usuário</dt><dd><a href="/admin/eventos?period=30d&user={{ e.user_id|urlencode }}">{{ e.user_id }}</a></dd>
+  <dt>Máquina</dt><dd><a href="/admin/eventos?period=30d&hostname={{ e.hostname|urlencode }}">{{ e.hostname }}</a>{% if agent %} <span class="small muted">· agente {{ agent.agent_version or '' }}{% if agent.revoked %} (revogado){% endif %}</span>{% endif %}</dd>
+  <dt>Destino</dt><dd>{{ e.destination }} <span class="small muted">· {{ CHANNEL_LABELS.get(e.channel, e.channel) }}{% if e.channel in FILE_CHANNELS %}, formato {{ CONTENT_LABELS.get(e.content_type, e.content_type) }}{% endif %}</span></dd>
+  <dt>Resultado</dt><dd>{{ 'Concluído' if e.result == 'SUCCESS' else 'Erro na inspeção' }}{% if e.duration_ms is not none %} <span class="small muted">· inspeção em {{ e.duration_ms|round(1) }} ms</span>{% endif %}</dd>
+  <dt>Política</dt><dd class="small mono">{{ e.policy_id or '—' }} · {{ e.policy_version or '—' }} · scanner {{ e.scanner_version }}</dd>
+  <dt>Horário na máquina</dt><dd class="small mono">{{ e.timestamp }}</dd>
+  <dt>Identificador</dt><dd class="small mono">{{ e.event_id }}</dd>
+</dl>
+</div>
+{% endblock %}

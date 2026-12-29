@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ d.name if d else 'Novo destino' }}{% endblock %}
+{% block content %}
+<p class="small"><a href="/admin/destinos">← Destinos de IA</a></p>
+<h1>{{ d.name if d else 'Novo destino' }}</h1>
+{% for e in errors %}<div class="banner danger">{{ e }}</div>{% endfor %}
+{% for w in warnings %}<div class="banner warn">{{ w }}</div>{% endfor %}
+<form class="glass stack" method="post" action="/admin/destinos/salvar">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ d.id if d else '' }}">
+  {% set ro = 'disabled' if not ctx.is_admin else '' %}
+  <div class="grid3">
+    <div><label for="k">Identificador</label><input id="k" type="text" name="key" value="{{ data.key }}" {{ 'readonly' if d }} {{ ro }} maxlength="32" placeholder="ex.: kimi-web" required></div>
+    <div><label for="n">Nome</label><input id="n" type="text" name="name" value="{{ data.name }}" {{ ro }} maxlength="80" required></div>
+    <div><label for="v">Fornecedor</label><input id="v" type="text" name="vendor" value="{{ data.vendor }}" {{ ro }} maxlength="80"></div>
+  </div>
+  <div class="grid3">
+    <div><label for="ki">Tipo</label><select id="ki" name="kind" {{ ro }}>{% for k in kinds %}<option value="{{ k }}" {{ 'selected' if data.kind == k }}>{{ DEST_LABELS.kind[k] }}</option>{% endfor %}</select></div>
+    <div><label for="t">Tratamento</label><select id="t" name="treatment" {{ ro }}>{% for t in treatments %}<option value="{{ t }}" {{ 'selected' if data.treatment == t }}>{{ DEST_LABELS.treatment[t] }}</option>{% endfor %}</select></div>
+    <div><label for="s">Situação</label><select id="s" name="status" {{ ro }}>{% for s in statuses %}<option value="{{ s }}" {{ 'selected' if data.status == s }}>{{ DEST_LABELS.status[s] }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="grid3">
+    <div><label for="dm">Domínios do site (um por linha)</label><textarea id="dm" name="domains" rows="4" {{ ro }} placeholder="kimi.com">{{ data.domains|join('\n') }}</textarea></div>
+    <div><label for="ah">Hosts de API</label><textarea id="ah" name="api_hosts" rows="4" {{ ro }} placeholder="api.moonshot.ai">{{ data.api_hosts|join('\n') }}</textarea></div>
+    <div><label for="pa">Caminhos de instalação (inventário)</label><textarea id="pa" name="paths" rows="4" {{ ro }} placeholder="{home}/.kimi-code/config.toml">{{ data.paths|join('\n') }}</textarea></div>
+  </div>
+  <p class="hint">Domínio inclui os subdomínios (kimi.com vale para www.kimi.com). Prefira o subdomínio específico: gemini.google.com, nunca google.com. Caminhos começam com <span class="mono">{home}</span> (perfil do usuário) ou <span class="mono">{pf}</span> (Program Files).</p>
+  <div class="grid2">
+    <div><label for="dp">Uso dos dados (país, retenção, treino)</label><textarea id="dp" name="data_policy" rows="3" {{ ro }}>{{ data.data_policy }}</textarea></div>
+    <div><label for="no">Observações e fontes</label><textarea id="no" name="notes" rows="3" {{ ro }}>{{ data.notes }}</textarea></div>
+  </div>
+  {% if ctx.is_admin %}<div class="row"><button class="btn primary" type="submit">Salvar</button><a class="btn" href="/admin/destinos">Cancelar</a></div>{% endif %}
+</form>
+{% if d and ctx.is_admin %}
+<form class="mt16" method="post" action="/admin/destinos/{{ d.id }}/excluir" data-confirm="Excluir o destino {{ d.name }}? Ele deixa de ser protegido/bloqueado na próxima publicação.">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sm danger" type="submit">Excluir destino</button></form>
+{% endif %}
+{% endblock %}

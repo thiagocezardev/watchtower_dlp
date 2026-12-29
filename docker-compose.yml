@@ -1,0 +1,40 @@
+# Servidor AI-DLP + PostgreSQL.
+#   1. Coloque o certificado do servidor em ./deployment/docker/tls/tls.crt e tls.key
+#      (emitido pela CA interna para o nome usado pelos agentes).
+#   2. Defina a senha do banco:  echo "POSTGRES_PASSWORD=..." > .env
+#   3. docker compose up -d --build
+#   4. docker compose exec server python -m server.manage create-admin --username SEU_USUARIO
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: aidlp
+      POSTGRES_USER: aidlp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no arquivo .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aidlp -d aidlp"]
+      interval: 10s
+      retries: 5
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      AIDLP_DATABASE_URL: postgresql+psycopg://aidlp:${POSTGRES_PASSWORD}@db:5432/aidlp
+      AIDLP_COOKIE_SECURE: "true"
+      AIDLP_EVENT_RETENTION_DAYS: "180"
+    volumes:
+      - server-data:/data            # inclui a chave de assinatura da política: faça backup
+      - ./deployment/docker/tls:/tls:ro
+    ports:
+      - "8443:8443"
+volumes:
+  db-data:
+  server-data:

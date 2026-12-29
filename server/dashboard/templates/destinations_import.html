@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Importação de destinos{% endblock %}
+{% block content %}
+<p class="small"><a href="/admin/destinos">← Destinos de IA</a></p>
+<h1>Relatório da importação</h1>
+<p class="lead">Nada foi gravado ainda. Destinos novos entram como <b>propostos</b> (precisam de aprovação). Um destino aprovado cujo tratamento mudar volta a "proposto".</p>
+{% if imp.applied_at %}<div class="banner">Importação aplicada em {{ imp.applied_at|dt }}.</div>{% endif %}
+{% for e in parse_errors %}<div class="banner warn">{{ e }}</div>{% endfor %}
+<form method="post" action="/admin/destinos/importacoes/{{ imp.id }}/aplicar">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="glass mt16"><table>
+<thead><tr><th></th><th>Destino</th><th>Domínios / API</th><th>Tratamento sugerido</th><th>Situação</th><th>Observações</th></tr></thead>
+<tbody>
+{% for r in rep %}{% set can = not r.errors and r.status in ('novo', 'alterado') %}
+<tr><td><input type="checkbox" name="accept" value="{{ r.key }}" aria-label="Aceitar {{ r.key }}" {{ 'checked' if can and not r.warnings }} {{ 'disabled' if not can or imp.applied_at }}></td>
+  <td><b>{{ r.data.name or r.key }}</b><div class="small mono muted">{{ r.key }} · {{ DEST_LABELS.kind.get(r.data.kind, r.data.kind) }}{% if r.line %} · linha {{ r.line }}{% endif %}</div></td>
+  <td class="small mono">{{ (r.data.domains + r.data.api_hosts)|join(', ')|truncate(80) }}{% if r.before %}<div class="muted">antes: {{ (r.before.domains + r.before.api_hosts)|join(', ')|truncate(60) }} · {{ r.before.treatment }}</div>{% endif %}</td>
+  <td class="small">{{ DEST_LABELS.treatment.get(r.data.treatment, r.data.treatment) }}</td>
+  <td>{% if r.errors %}<span class="pill danger">Inválido</span>{% elif r.status == 'novo' %}<span class="pill ok">Novo</span>{% elif r.status == 'alterado' %}<span class="pill warn">Alterado</span>{% else %}<span class="pill">{{ r.status|capitalize }}</span>{% endif %}</td>
+  <td class="small">{% for e in r.errors %}<div class="danger-text">{{ e }}</div>{% endfor %}{% for w in r.warnings %}<div>{{ w }}</div>{% endfor %}{% if r.data.notes %}<details><summary>Notas da IA</summary>{{ r.data.notes }}{% if r.data.data_policy %}<br><i>{{ r.data.data_policy }}</i>{% endif %}</details>{% endif %}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% if not imp.applied_at %}
+<div class="row mt16"><button class="btn primary" type="submit">Aplicar selecionados</button><a class="btn" href="/admin/destinos">Descartar</a></div>
+<p class="note">Itens com aviso vêm desmarcados. Confira os domínios na documentação do fornecedor antes de aprovar: a IA pode errar.</p>
+{% endif %}
+</form>
+{% endblock %}
