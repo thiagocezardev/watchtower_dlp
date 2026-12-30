@@ -47,3 +47,16 @@ docker-compose.yml   ambiente local opcional
 - não há tabela de correspondência entre marcador e valor original.
 
 Consulte [`docs/MVP.md`](docs/MVP.md), [`docs/API.md`](docs/API.md) e [`docs/POLICIES.md`](docs/POLICIES.md) para detalhes técnicos.
+## Hospedagem segura
+
+A publicação recomendada separa a interface estática da API e evita qualquer segredo no navegador:
+
+1. **Frontend estático:** hospede os arquivos em um CDN/hosting estático. O navegador recebe somente a chave pública do Supabase para iniciar magic link ou Google Provider; ela não autoriza acesso direto aos dados.
+2. **MFA obrigatório:** após o primeiro login, exija um segundo fator TOTP por aplicativo autenticador antes de liberar recursos protegidos.
+3. **Sessão curta:** use TTL curto e rotação controlada. O frontend envia o JWT, e o backend valida assinatura, emissor, audiência, expiração e identidade.
+4. **Backend e banco:** use o Supabase por transaction pool, com uma role exclusiva do projeto, acesso mínimo às tabelas necessárias e sem bypass de RLS. As políticas devem restringir leitura e alteração aos dados do próprio usuário.
+5. **Sem service token:** não use `service_role` ou equivalente no frontend, no repositório ou no fluxo normal da aplicação.
+6. **Secrets na nuvem:** mantenha variáveis somente no Secret Manager. Cada projeto deve ter uma conta de serviço própria, com leitura apenas dos seus secrets; faça rotação semanal e nunca imprima credenciais nos logs.
+7. **Borda:** restrinja CORS a origens conhecidas, aplique rate limiting por IP/usuário/rota e proteção de geolocalização na borda ou WAF.
+
+Antes de produção, valide RLS, MFA, rotação de secrets, CORS e rate limiting com testes automatizados e revisão de segurança.
